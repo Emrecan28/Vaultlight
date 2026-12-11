@@ -27,8 +27,9 @@ namespace Vaultlight.AI.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             int occ = EnsureLayer("Occluders");
-            var cfg = EnsureConfig(occ);
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Load AFTER NewScene: NewScene unloads unused assets, which nulls a config loaded before it.
+            var cfg = EnsureConfig(occ);
 
             // Lighting: dark blue night
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;

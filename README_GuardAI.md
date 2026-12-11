@@ -1,7 +1,7 @@
 # Vaultlight · Guard AI module
 
 **Owner:** Emrecan Garip (Producer, AI Programmer) · **Branch:** `feature/emrecan-guard-fsm`
-**Unity:** 6.4 (6000.4.1f1), URP · **Packages:** AI Navigation, Input System, Test Framework
+**Unity:** 6.3 LTS (6000.3.1f1), Built-in RP · **Packages:** AI Navigation, Input System, Test Framework
 
 Covers task board **T01, T05, T09, T13, T17** plus the AI parts of the GDD:
 6-state guard FSM, perception (sight cone + light value + hearing), radio call, PCG relic placement,
