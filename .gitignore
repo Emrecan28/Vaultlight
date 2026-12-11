@@ -1,0 +1,14 @@
+# --- add to the repo .gitignore (Vaultlight) ---
+secrets.json
+*.secrets.json
+.env
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+.vs/
+*.csproj
+*.sln

@@ -1,0 +1,7 @@
+{
+    "name": "Vaultlight.AI.Editor",
+    "rootNamespace": "Vaultlight.AI.EditorTools",
+    "references": ["Vaultlight.AI", "Vaultlight.AI.Debug", "Unity.AI.Navigation"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

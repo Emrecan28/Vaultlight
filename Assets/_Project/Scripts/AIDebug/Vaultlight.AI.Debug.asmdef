@@ -1,0 +1,6 @@
+{
+    "name": "Vaultlight.AI.Debug",
+    "rootNamespace": "Vaultlight.AI.DebugTools",
+    "references": ["Vaultlight.AI", "Unity.InputSystem"],
+    "autoReferenced": true
+}
