@@ -287,6 +287,7 @@ namespace Vaultlight.AI.EditorTools
             var cfg = AssetDatabase.LoadAssetAtPath<GuardConfig>(ConfigPath);
             if (cfg != null) return cfg;
             Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath));
+            AssetDatabase.Refresh();
             cfg = ScriptableObject.CreateInstance<GuardConfig>();
             cfg.occluderMask = 1 << occLayer;
             AssetDatabase.CreateAsset(cfg, ConfigPath);

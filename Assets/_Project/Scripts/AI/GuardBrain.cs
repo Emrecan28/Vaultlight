@@ -92,8 +92,10 @@ namespace Vaultlight.AI
 
             if (_config == null)
             {
-                Debug.LogError($"[{name}] GuardConfig missing, guard disabled.", this);
-                enabled = false; return;
+                Debug.LogWarning($"[{name}] GuardConfig missing, using default values.", this);
+                _config = ScriptableObject.CreateInstance<GuardConfig>();
+                int occ = LayerMask.NameToLayer("Occluders");
+                if (occ >= 0) _config.occluderMask = 1 << occ;
             }
 
             // Fallback: skip null waypoints (Test 2 froze on one).

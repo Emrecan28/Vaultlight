@@ -10,7 +10,7 @@ public class RelicAndChatterTests
     static readonly int[] Wings = { 0, 0, 1, 1, 2, 2 };
 
     [Test]
-    public void RelicSpawner_NeverPutsTwoRelicsInOneWing([Range(1, 200)] int seed)
+    public void RelicSpawner_NeverPutsTwoRelicsInOneWing([NUnit.Framework.Range(1, 200)] int seed)
     {
         var pick = RelicSpawner.ChooseFrom(Ids, Wings, 3, seed);
         Assert.IsNotNull(pick);
