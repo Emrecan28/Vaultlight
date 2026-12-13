@@ -127,7 +127,7 @@ namespace Vaultlight.AI.EditorTools
             Lamp(level, new Vector3(-14, 2.3f, 8)); Lamp(level, new Vector3(-12, 2.3f, -3));
             Lamp(level, new Vector3(0, 2.3f, 4)); Lamp(level, new Vector3(2, 2.3f, -9));
             Lamp(level, new Vector3(14, 2.3f, 4)); Lamp(level, new Vector3(15, 2.3f, -9));
-            Lamp(level, new Vector3(-15, 2.3f, -11.5f), new Color(1f, 0.97f, 0.9f));
+            Lamp(level, new Vector3(-11.2f, 2.3f, -13f), new Color(1f, 0.97f, 0.9f), 1.4f);
             MoonWindow(level, new Vector3(-19.7f, 0, 0), 90f);
             MoonWindow(level, new Vector3(19.7f, 0, -10), -90f);
             MoonWindow(level, new Vector3(-2, 0, 14.7f), 180f);
@@ -158,7 +158,7 @@ namespace Vaultlight.AI.EditorTools
             // ---------- guards (GDD §6 personalities) ----------
             var guards = new GameObject("Guards").transform;
             Guard(guards, cfg, "Ilse", new Color(1f, .45f, .2f), 1.2f, 0.6f, false,
-                new[] { new Vector3(-17, 0, 12), new Vector3(-11, 0, 12), new Vector3(-11, 0, -6), new Vector3(-17, 0, -6) });
+                new[] { new Vector3(-17, 0, 12), new Vector3(-11, 0, 12), new Vector3(-11, 0, 0), new Vector3(-17, 0, 0) });
             Guard(guards, cfg, "Tomas", new Color(.2f, .8f, .6f), 1.0f, 1.0f, true,
                 new[] { new Vector3(-5, 0, 7), new Vector3(5, 0, 7), new Vector3(5, 0, -12), new Vector3(-5, 0, -12) });
             Guard(guards, cfg, "Brann", new Color(.3f, .5f, 1f), 0.8f, 1.5f, false,
@@ -166,7 +166,7 @@ namespace Vaultlight.AI.EditorTools
 
             // ---------- relics ----------
             var start = new GameObject("PlayerStart").transform;
-            start.position = new Vector3(-14, 0, -12);
+            start.position = new Vector3(-16.8f, 0, -13.4f); // dark corner of the staff room
             Pedestals(props, start);
 
             // ---------- player ----------
@@ -183,7 +183,8 @@ namespace Vaultlight.AI.EditorTools
 
             // ---------- camera ----------
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
-            camGo.transform.position = player.transform.position + new Vector3(-12, 18, -12);
+            var camRot = Quaternion.Euler(52f, 45f, 0f); // same framing as IsoCameraRig, so the edit-mode Game view is right too
+            camGo.transform.SetPositionAndRotation(player.transform.position - camRot * Vector3.forward * 24f, camRot);
             var cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.015f, 0.02f, 0.04f);
@@ -357,7 +358,7 @@ namespace Vaultlight.AI.EditorTools
             l.transform.position = pos + root.forward * 0.9f + Vector3.up * 0.9f;
             l.transform.rotation = Quaternion.LookRotation((pos - l.transform.position).normalized + Vector3.down * 0.6f);
             l.type = LightType.Spot; l.range = 4.5f; l.spotAngle = 75f; l.intensity = 2.4f; l.color = new Color(1f, 0.88f, 0.68f);
-            l.shadows = LightShadows.Soft;
+            l.shadows = LightShadows.None; // shadow budget goes to lamps + flashlights
             s_lamps.Add(l);
         }
 
@@ -415,7 +416,7 @@ namespace Vaultlight.AI.EditorTools
             return l;
         }
 
-        static void Lamp(Transform parent, Vector3 pos, Color? color = null)
+        static void Lamp(Transform parent, Vector3 pos, Color? color = null, float intensity = 2.8f)
         {
             var bulbMat = L.Lit("Bulb", Color.white, 0.5f, 0f, null, null, new Color(4f, 3.2f, 2f));
             var root = new GameObject("Chandelier").transform;
@@ -433,9 +434,10 @@ namespace Vaultlight.AI.EditorTools
             var l = new GameObject("Lamp").AddComponent<Light>();
             l.transform.SetParent(root, false);
             l.transform.localPosition = Vector3.down * 0.2f;
-            l.type = LightType.Point; l.range = 7.5f; l.intensity = 2.8f;
+            l.type = LightType.Point; l.range = 7.5f; l.intensity = intensity;
             l.color = color ?? new Color(1f, 0.8f, 0.52f);
             l.shadows = LightShadows.Soft;
+            l.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;
             s_lamps.Add(l);
         }
 
@@ -450,7 +452,7 @@ namespace Vaultlight.AI.EditorTools
             l.transform.position = wallPos + Vector3.up * 2.4f + rot * Vector3.forward * 0.5f;
             l.transform.rotation = Quaternion.LookRotation(rot * Vector3.forward + Vector3.down * 1.1f);
             l.type = LightType.Spot; l.range = 8f; l.spotAngle = 55f; l.intensity = 1.8f; l.color = new Color(0.55f, 0.68f, 1f);
-            l.shadows = LightShadows.Soft;
+            l.shadows = LightShadows.None;
         }
 
         static void Cam(Transform parent, Vector3 pos, float yaw)
@@ -557,6 +559,7 @@ namespace Vaultlight.AI.EditorTools
             fl.transform.localRotation = Quaternion.Euler(22f, 0f, 0f);
             fl.type = LightType.Spot; fl.range = 11f; fl.spotAngle = 62f; fl.innerSpotAngle = 30f; fl.intensity = 3.2f;
             fl.shadows = LightShadows.Soft;
+            fl.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Medium;
 
             var brain = g.AddComponent<GuardBrain>();
             g.AddComponent<GuardBarks>();

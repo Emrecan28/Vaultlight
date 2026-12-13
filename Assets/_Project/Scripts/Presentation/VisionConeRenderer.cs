@@ -14,7 +14,7 @@ namespace Vaultlight.Presentation
     {
         [SerializeField, Range(12, 80)] int _rays = 48;
         [SerializeField] float _height = 0.04f;
-        [SerializeField] float _alpha = 0.22f;
+        [SerializeField] float _alpha = 0.3f;
         [SerializeField] Color _calm = new Color(0.55f, 0.8f, 1f);
         [SerializeField] Color _suspicious = new Color(1f, 0.72f, 0.15f);
         [SerializeField] Color _chase = new Color(1f, 0.18f, 0.15f);
