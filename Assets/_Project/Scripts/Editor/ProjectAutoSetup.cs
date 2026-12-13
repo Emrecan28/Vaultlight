@@ -26,6 +26,21 @@ namespace Vaultlight.AI.EditorTools
             if (VersionControlSettings.mode != "Visible Meta Files")
                 VersionControlSettings.mode = "Visible Meta Files";
             GuardTestSceneBuilder.EnsureLayer("Occluders");
+            OpenTestSceneIfEmpty();
+        }
+
+        const string TestScene = "Assets/_Project/Scenes/Test_Emrecan.unity";
+
+        /// <summary>A fresh clone opens on an empty "Untitled" scene. Open (or build) the test scene instead.</summary>
+        static void OpenTestSceneIfEmpty()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var active = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
+            if (!string.IsNullOrEmpty(active.path)) return; // user already has a saved scene open
+            if (System.IO.File.Exists(TestScene))
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene(TestScene);
+            else
+                GuardTestSceneBuilder.Build();
         }
     }
 }

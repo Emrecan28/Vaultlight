@@ -19,4 +19,4 @@ One-night museum heist stealth game · Unity 6.3 LTS (6000.3.1f1) · Game Studio
 - Opens clean in **Unity 6.3 LTS (6000.3.1f1)**, zero errors/warnings.
 - Tests: **207 EditMode + 8 PlayMode, all green**.
 - `ProjectAutoSetup` sets Force Text, visible meta files and the `Occluders` layer on every machine automatically.
-- `Test_Emrecan.unity` is not in git: generate it with **Vaultlight → Build Guard Test Scene**.
+- `Test_Emrecan.unity` is not in git: it is built and opened automatically the first time the project opens (or use **Vaultlight → Build Guard Test Scene**). Then press Play.

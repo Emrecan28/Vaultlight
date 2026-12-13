@@ -147,6 +147,7 @@ namespace Vaultlight.AI.EditorTools
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             Debug.Log($"[Vaultlight] Built {ScenePath}. Press Play. Controls: WASD, Ctrl, Shift, Click, H, R, F1.");
         }
 
