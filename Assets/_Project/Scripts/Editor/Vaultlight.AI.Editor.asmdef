@@ -1,7 +1,16 @@
 {
     "name": "Vaultlight.AI.Editor",
     "rootNamespace": "Vaultlight.AI.EditorTools",
-    "references": ["Vaultlight.AI", "Vaultlight.AI.Debug", "Unity.AI.Navigation"],
-    "includePlatforms": ["Editor"],
+    "references": [
+        "Vaultlight.AI",
+        "Vaultlight.AI.Debug",
+        "Unity.AI.Navigation",
+        "Vaultlight.Presentation",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
     "autoReferenced": false
 }

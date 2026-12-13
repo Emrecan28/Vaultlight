@@ -1,6 +1,10 @@
 {
     "name": "Vaultlight.AI.Debug",
     "rootNamespace": "Vaultlight.AI.DebugTools",
-    "references": ["Vaultlight.AI", "Unity.InputSystem"],
+    "references": [
+        "Vaultlight.AI",
+        "Unity.InputSystem",
+        "Vaultlight.Presentation"
+    ],
     "autoReferenced": true
 }

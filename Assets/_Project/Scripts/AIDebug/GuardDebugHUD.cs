@@ -10,7 +10,7 @@ namespace Vaultlight.AI.DebugTools
     /// (alerts, catches, radio, barks). Useful for playtests and for the final demo video.</summary>
     public class GuardDebugHUD : MonoBehaviour
     {
-        [SerializeField] bool _visible = true;
+        [SerializeField] bool _visible = false;
         [SerializeField] int _logLines = 8;
 
         readonly Queue<string> _log = new Queue<string>();
@@ -63,7 +63,7 @@ namespace Vaultlight.AI.DebugTools
         {
             if (!_visible) return;
             _style ??= new GUIStyle(GUI.skin.label) { richText = true, fontSize = 13 };
-            GUILayout.BeginArea(new Rect(10, 10, 420, 400), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(10, 120, 420, 400), GUI.skin.box);
             GUILayout.Label($"<b>Guard AI</b>   heat <b>{AlertDirector.Level}</b> · alerts {_alerts} · catches {_catches}   (F1)", _style);
             foreach (var g in AlertManager.Guards)
             {

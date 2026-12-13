@@ -1,0 +1,217 @@
+// AI-assisted: Claude, 2026-12-13; reviewed by <member>
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using Vaultlight.AI;
+using Vaultlight.Presentation;
+
+namespace Vaultlight.AI.DebugTools
+{
+    /// <summary>
+    /// TEMPORARY full run for the test scene until Kartal's GameManager lands (K6/K7):
+    /// steal relics by touching them, get caught → back to start, escape through the loading dock with
+    /// at least one relic → rank screen (FINAL_DESIGN §7 scoring). Includes the in-game HUD.
+    /// </summary>
+    public class DemoHeistLoop : MonoBehaviour
+    {
+        public Transform playerStart;
+        public Transform exitZone;
+        public Vector3 exitSize = new Vector3(4f, 3f, 3f);
+        public float pickupRadius = 1.2f;
+
+        GuardTarget _player;
+        CharacterController _cc;
+        DebugPlayerMover _mover;
+        StealthFeedback _stealth;
+        int _relics, _total = 3, _alerts, _catches;
+        float _time, _toastTime;
+        string _toast = "Steal the relics. Stay in the shadows.";
+        bool _finished;
+        GUIStyle _h1, _h2, _body, _box;
+        Texture2D _panel, _bar;
+
+        void Awake()
+        {
+            RelicSpawner.FallbackFactory = RelicVisual.Build;
+        }
+
+        void Start()
+        {
+            _player = GuardTarget.Current != null ? GuardTarget.Current : FindAnyObjectByType<GuardTarget>();
+            if (_player != null)
+            {
+                _cc = _player.GetComponent<CharacterController>();
+                _mover = _player.GetComponent<DebugPlayerMover>();
+            }
+            _stealth = FindAnyObjectByType<StealthFeedback>();
+            _toastTime = Time.time + 4f;
+        }
+
+        void OnEnable()
+        {
+            GuardEvents.PlayerCaught += OnCaught;
+            GuardEvents.AlertRaised += OnAlert;
+            GuardDirector.NightEvent += Toast;
+        }
+
+        void OnDisable()
+        {
+            GuardEvents.PlayerCaught -= OnCaught;
+            GuardEvents.AlertRaised -= OnAlert;
+            GuardDirector.NightEvent -= Toast;
+        }
+
+        void Toast(string msg) { _toast = msg; _toastTime = Time.time + 3f; }
+        void OnAlert(GuardBrain g) { _alerts++; Toast($"{g.GuardName} spotted you!"); }
+
+        void OnCaught(GuardBrain g)
+        {
+            _catches++;
+            Toast($"Caught by {g.GuardName}. Back to the staff room.");
+            if (_player == null || playerStart == null) return;
+            if (_cc) _cc.enabled = false;
+            _player.transform.position = playerStart.position + Vector3.up;
+            if (_cc) _cc.enabled = true;
+            _player.IsHidden = false;
+        }
+
+        void Update()
+        {
+            var kb = Keyboard.current;
+            if (_finished)
+            {
+                if (kb != null && kb.enterKey.wasPressedThisFrame)
+                {
+                    Time.timeScale = 1f;
+                    SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex >= 0
+                        ? SceneManager.GetActiveScene().name : SceneManager.GetActiveScene().path);
+                }
+                return;
+            }
+            _time += Time.deltaTime;
+            if (_player == null) return;
+
+            foreach (var r in FindObjectsByType<RelicVisual>(FindObjectsSortMode.None))
+            {
+                Vector3 d = r.transform.position - _player.Position; d.y = 0f;
+                if (d.magnitude > pickupRadius) continue;
+                _relics++;
+                Toast($"{r.relicName} taken ({_relics}/{_total})");
+                NoiseSystem.Emit(r.transform.position, 2.5f, NoiseType.Pickup, _player.gameObject);
+                if (GuardDirector.Instance != null) GuardDirector.Instance.ReportRelicTaken(r.transform.position);
+                r.Collect();
+            }
+
+            if (exitZone != null && _relics > 0)
+            {
+                Vector3 local = exitZone.InverseTransformPoint(_player.Position);
+                if (Mathf.Abs(local.x) < exitSize.x * 0.5f && Mathf.Abs(local.z) < exitSize.z * 0.5f) Finish();
+            }
+        }
+
+        int Score()
+        {
+            int s = _relics * 1000 + (_alerts == 0 ? 1500 : 0) + Mathf.Max(0, (int)(600 - _time)) * 5
+                    - _alerts * 200 - _catches * 500;
+            if (_mover != null) s += (_mover.Coins + _mover.Emps) * 100;
+            return Mathf.Max(0, s);
+        }
+
+        static string Rank(int s) => s >= 4500 ? "S" : s >= 3500 ? "A" : s >= 2500 ? "B" : "C";
+
+        void Finish()
+        {
+            _finished = true;
+            Time.timeScale = 0f;
+        }
+
+        // ---------------- HUD ----------------
+
+        void Styles()
+        {
+            if (_h1 != null) return;
+            _panel = Solid(new Color(0.02f, 0.03f, 0.06f, 0.78f));
+            _bar = Solid(Color.white);
+            _box = new GUIStyle { normal = { background = _panel }, padding = new RectOffset(16, 16, 12, 12) };
+            _h1 = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(1f, 0.85f, 0.45f) } };
+            _h2 = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.95f, 0.92f, 0.85f) } };
+            _body = new GUIStyle(GUI.skin.label) { fontSize = 14, richText = true, normal = { textColor = new Color(0.8f, 0.82f, 0.88f) } };
+        }
+
+        static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
+
+        void OnGUI()
+        {
+            Styles();
+            float sw = Screen.width, sh = Screen.height;
+
+            // Objective + stats (top-left)
+            GUILayout.BeginArea(new Rect(16, 16, 330, 96), _box);
+            GUILayout.Label(_relics == 0 ? "OBJECTIVE  Steal a relic" : "OBJECTIVE  Escape via the loading dock", _h2);
+            int m = (int)_time / 60, s = (int)_time % 60;
+            string coins = _mover != null ? $"   Coins {_mover.Coins}   EMP {_mover.Emps}" : "";
+            GUILayout.Label($"<b>Relics {_relics}/{_total}</b>   {m:00}:{s:00}{coins}", _body);
+            string vis = _stealth != null && _stealth.IsHidden ? "<color=#7fa6ff>HIDDEN</color>" : "<color=#ffd27a>VISIBLE</color>";
+            GUILayout.Label($"{vis}   Alerts {_alerts}   Caught {_catches}", _body);
+            GUILayout.EndArea();
+
+            // Heat bar (top-centre)
+            int heat = (int)AlertDirector.Level;
+            string[] names = { "CALM", "WARY", "ALARMED", "LOCKDOWN" };
+            Color[] cols = { new Color(0.4f, 0.75f, 1f), new Color(1f, 0.85f, 0.3f), new Color(1f, 0.5f, 0.15f), new Color(1f, 0.15f, 0.15f) };
+            var bar = new Rect(sw * 0.5f - 160, 18, 320, 34);
+            GUI.Box(bar, GUIContent.none, _box);
+            for (int i = 0; i < 4; i++)
+            {
+                GUI.color = i <= heat ? cols[heat] : new Color(1f, 1f, 1f, 0.12f);
+                GUI.DrawTexture(new Rect(bar.x + 10 + i * 75, bar.y + 22, 70, 5), _bar);
+            }
+            GUI.color = cols[heat];
+            GUI.Label(new Rect(bar.x, bar.y + 2, bar.width, 20), $"MUSEUM  {names[heat]}", new GUIStyle(_body) { alignment = TextAnchor.UpperCenter, fontStyle = FontStyle.Bold });
+            GUI.color = Color.white;
+
+            // Toast
+            if (Time.time < _toastTime && !_finished)
+            {
+                var a = Mathf.Clamp01(_toastTime - Time.time);
+                GUI.color = new Color(1, 1, 1, a);
+                GUI.Label(new Rect(0, sh * 0.16f, sw, 30), _toast, new GUIStyle(_h2) { alignment = TextAnchor.MiddleCenter });
+                GUI.color = Color.white;
+            }
+
+            // Controls (bottom)
+            GUI.Label(new Rect(16, sh - 28, sw, 24),
+                "WASD move · Ctrl sneak · Shift run · Click coin · H hide · E EMP · F fuse box · Q/Tab rotate · Wheel zoom · F1 AI debug",
+                new GUIStyle(_body) { fontSize = 12, normal = { textColor = new Color(1, 1, 1, 0.55f) } });
+
+            if (_finished)
+            {
+                int score = Score();
+                var r = new Rect(sw * 0.5f - 230, sh * 0.5f - 170, 460, 340);
+                GUILayout.BeginArea(r, _box);
+                GUILayout.Label("ESCAPED", _h1);
+                GUILayout.Space(6);
+                GUILayout.Label($"Rank  <size=40><b><color=#ffd27a>{Rank(score)}</color></b></size>", new GUIStyle(_body) { alignment = TextAnchor.MiddleCenter, fontSize = 20 });
+                GUILayout.Space(8);
+                GUILayout.Label($"Relics   {_relics} × 1000", _body);
+                GUILayout.Label($"Ghost bonus   {(_alerts == 0 ? "+1500" : "—")}", _body);
+                GUILayout.Label($"Time   {(int)_time / 60:00}:{(int)_time % 60:00}", _body);
+                GUILayout.Label($"Alerts {_alerts}  ·  Caught {_catches}", _body);
+                GUILayout.Label($"<b>Score  {score}</b>", _h2);
+                GUILayout.Space(8);
+                GUILayout.Label("Press ENTER to play again", new GUIStyle(_body) { alignment = TextAnchor.MiddleCenter });
+                GUILayout.EndArea();
+            }
+        }
+
+#if UNITY_EDITOR
+        void OnDrawGizmos()
+        {
+            if (exitZone == null) return;
+            Gizmos.color = Color.green;
+            Gizmos.matrix = exitZone.localToWorldMatrix;
+            Gizmos.DrawWireCube(Vector3.zero, exitSize);
+        }
+#endif
+    }
+}

@@ -34,6 +34,9 @@ namespace Vaultlight.AI.DebugTools
             if (kb.wKey.isPressed) dir.z += 1; if (kb.sKey.isPressed) dir.z -= 1;
             if (kb.dKey.isPressed) dir.x += 1; if (kb.aKey.isPressed) dir.x -= 1;
             dir = Vector3.ClampMagnitude(dir, 1f);
+            // Camera-relative: W is always "up the screen", whatever way the iso camera faces.
+            float yaw = Vaultlight.Presentation.IsoCameraRig.Instance != null ? Vaultlight.Presentation.IsoCameraRig.Instance.Yaw : 0f;
+            dir = Quaternion.Euler(0f, yaw, 0f) * dir;
 
             bool sneak = kb.leftCtrlKey.isPressed, run = kb.leftShiftKey.isPressed && !sneak;
             float speed = sneak ? _sneak : run ? _run : _walk;
@@ -44,7 +47,7 @@ namespace Vaultlight.AI.DebugTools
                 _cc.SimpleMove(dir * speed);
                 if (dir.sqrMagnitude > 0.01f)
                 {
-                    transform.rotation = Quaternion.LookRotation(dir);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 1f - Mathf.Exp(-14f * Time.deltaTime));
                     _stepTimer -= Time.deltaTime;
                     if (_stepTimer <= 0f)
                     {
@@ -82,7 +85,7 @@ namespace Vaultlight.AI.DebugTools
             }
         }
 
-        void OnGUI() => GUI.Label(new Rect(10, Screen.height - 30, 600, 24),
-            $"Coins {_coins} · EMP {_emps} · Heat {AlertDirector.Level} · Light {_target.LightValue:0.00} · {(_target.IsHidden ? "HIDDEN" : "visible")}   [WASD Ctrl Shift Click H F=fuse E=EMP R]");
+        public int Coins => _coins;
+        public int Emps => _emps;
     }
 }

@@ -28,6 +28,9 @@ namespace Vaultlight.AI
         [SerializeField] bool _spawnOnStart = true;
 
         readonly List<GameObject> _spawned = new List<GameObject>();
+
+        /// <summary>Used when no prefab is assigned (index, position) → relic. Set by the presentation layer.</summary>
+        public static System.Func<int, Vector3, GameObject> FallbackFactory;
         public int LastSeed { get; private set; }
         public IReadOnlyList<GameObject> Spawned => _spawned;
 
@@ -38,10 +41,12 @@ namespace Vaultlight.AI
             Clear();
             LastSeed = _seed != 0 ? _seed : System.Environment.TickCount;
             var chosen = Choose(LastSeed);
-            for (int i = 0; i < chosen.Count && i < _relicPrefabs.Length; i++)
+            for (int i = 0; i < chosen.Count; i++)
             {
                 var p = _pedestals[chosen[i]].point;
-                if (_relicPrefabs[i] != null) _spawned.Add(Instantiate(_relicPrefabs[i], p.position, p.rotation));
+                var prefab = _relicPrefabs != null && i < _relicPrefabs.Length ? _relicPrefabs[i] : null;
+                if (prefab != null) _spawned.Add(Instantiate(prefab, p.position, p.rotation));
+                else if (FallbackFactory != null) _spawned.Add(FallbackFactory(i, p.position));
             }
             Debug.Log($"[RelicSpawner] seed {LastSeed} -> pedestals {string.Join(",", chosen)}");
         }

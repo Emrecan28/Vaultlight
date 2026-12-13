@@ -1,0 +1,6 @@
+{
+    "name": "Vaultlight.Presentation",
+    "rootNamespace": "Vaultlight.Presentation",
+    "references": ["Vaultlight.AI", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
+    "autoReferenced": true
+}
