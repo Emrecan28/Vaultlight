@@ -18,6 +18,9 @@ This course is about **AI in game development**, so we use AI in two places and 
 | Difficulty pacing | Alert Director (global heat) | Escalates the night based on player mistakes. |
 | Variety | Guard Director (coffee breaks, outages, delayed checks) | Breaks memorisation; creates timed windows. |
 | Procedural content | Seeded constraint-based relic placement + NavMesh reachability | Replayable, always solvable, with a fixed fallback layout. |
+| Reaction to stimuli | Utility AI (scored actions, response curves, personality weights) on top of the FSM | Different guards react differently; distractions wear out |
+| Short-term memory | Decaying sighting hotspots, false-alarm log | Guards revisit near-misses; the player must vary routes |
+| Adaptive challenge | Dynamic difficulty adjustment, eased and clamped | Keeps tension for strong and weak players without changing the rules |
 | Generative dialogue | LLM radio lines (Claude Haiku) | Adds flavour. Guarded by a timeout, word cap, filter, call budget and written fallback lines. |
 
 **Design principle:** generative AI is used only where failure is harmless. Every gameplay-critical decision is deterministic and tested.
@@ -38,7 +41,7 @@ AI output is treated like code from a new team member: it is never merged unchec
 |---|---|
 | 1. Review | Every AI-assisted file carries `// AI-assisted: <tool>, <date>; reviewed by <name>`. The reviewer reads every state class line by line. |
 | 2. Compile | Zero errors and warnings in Unity 6.3 LTS before merge. |
-| 3. Test | Automated EditMode and PlayMode tests (215 at the last run). |
+| 3. Test | Automated EditMode and PlayMode tests (225 at the last run). |
 | 4. Break-check | Each test is run against a deliberately broken implementation to prove that it catches the bug. |
 | 5. Play-test | A real play session in the editor; issues found there are fixed and logged. |
 | 6. Log | Every significant prompt, its output and the corrections go into [PROMPT_LOG.md](PROMPT_LOG.md). |
@@ -53,6 +56,8 @@ AI output is treated like code from a new team member: it is never merged unchec
 | Player spotted instantly at spawn | Play-test | Start in a dark corner; patrol route moved; staff room lamp dimmed |
 | Shadow atlas overflow warning | Console | Shadows only on lamps and flashlights, lower per-light resolution |
 | Binary scene serialization (merge conflicts) | Repository review | Force Text serialization set automatically |
+| First utility curves ignored a coin 5 m away | Unit test written first | Added an investigate baseline; fatigue now does the "ignore" work |
+| Debug overlay never reappeared after first toggle | Play-test | Toggle checked the wrong object's active flag |
 
 ## 3. Limits and Ethics
 

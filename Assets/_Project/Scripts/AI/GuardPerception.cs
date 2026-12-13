@@ -52,7 +52,7 @@ namespace Vaultlight.AI
 
             if (seen)
             {
-                Meter = Mathf.Min(1f, Meter + ComputeFillRate(target.LightValue, dist, _config) * dt);
+                Meter = Mathf.Min(1f, Meter + ComputeFillRate(target.LightValue, dist, _config) * AdaptiveDifficulty.Scale * dt);
                 LastSeenPosition = target.Position;
                 TimeSinceSeen = 0f;
             }

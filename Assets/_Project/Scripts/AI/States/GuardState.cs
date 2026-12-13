@@ -13,8 +13,8 @@ namespace Vaultlight.AI
         public virtual void Tick(float dt) { }
         public virtual void Exit() { }
 
-        /// <summary>Default: any heard noise sends the guard to Investigate.</summary>
-        public virtual void OnNoise(NoiseEvent noise) => Brain.Investigate(noise.Position);
+        /// <summary>Default: the utility layer decides (investigate / ignore / radio a colleague).</summary>
+        public virtual void OnNoise(NoiseEvent noise) => Brain.OnNoiseHeard(noise);
         public virtual void OnRadio(UnityEngine.Vector3 point) => Brain.Investigate(point);
         /// <summary>Called when the agent has not moved 0.2 m in 3 s.</summary>
         public virtual void OnStuck() => Brain.ChangeState(GuardStateId.Return, force: true);

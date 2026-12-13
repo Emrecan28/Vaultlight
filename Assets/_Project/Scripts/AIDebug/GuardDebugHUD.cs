@@ -64,7 +64,7 @@ namespace Vaultlight.AI.DebugTools
             if (!_visible) return;
             _style ??= new GUIStyle(GUI.skin.label) { richText = true, fontSize = 13 };
             GUILayout.BeginArea(new Rect(10, 120, 420, 400), GUI.skin.box);
-            GUILayout.Label($"<b>Guard AI</b>   heat <b>{AlertDirector.Level}</b> · alerts {_alerts} · catches {_catches}   (F1)", _style);
+            GUILayout.Label($"<b>Guard AI</b>   heat <b>{AlertDirector.Level}</b> · DDA {AdaptiveDifficulty.Scale:0.00} · alerts {_alerts} · catches {_catches}   (F1)", _style);
             foreach (var g in AlertManager.Guards)
             {
                 if (g == null) continue;

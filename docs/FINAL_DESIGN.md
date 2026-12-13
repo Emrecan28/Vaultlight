@@ -82,9 +82,9 @@ The museum is a 40 × 30 m Art Deco building in three wings:
 
 | Guard | Wing | Speed | Pause | Trait |
 |---|---|---|---|---|
-| Ilse | West | 1.2× | 0.6× | Fast and restless |
-| Tomas | Central | 1.0× | 1.0× | Answers every radio call |
-| Brann | East | 0.8× | 1.5× | Slow, lingers, long corridors |
+| Ilse | West | 1.2× | 0.6× | Fast, restless, investigates almost everything |
+| Tomas | Central | 1.0× | 1.0× | Answers every radio call, delegates far noises |
+| Brann | East | 0.8× | 1.5× | Slow and lazy: ignores faint sounds |
 
 ### 5.3 Museum Heat
 
@@ -170,6 +170,7 @@ Each mode is a separate `GuardConfig` asset.
 | Area | Status |
 |---|---|
 | Guard AI, perception, heat, cameras, night events, relic PCG, LLM radio | **Done**, tested |
+| Utility AI reactions, guard memory, adaptive difficulty, AI debug overlay | **Done**, tested ([details](ADVANCED_AI.md)) |
 | Isometric camera, vision cones, noise rings, stealth feedback, URP look | **Done** |
 | Dressed test museum, demo run with rank screen | **Done** (temporary GameManager) |
 | Final player controller, hiding spots, gadgets UI | In progress (Kartal) |

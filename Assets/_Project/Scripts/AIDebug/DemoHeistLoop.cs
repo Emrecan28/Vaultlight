@@ -181,7 +181,7 @@ namespace Vaultlight.AI.DebugTools
 
             // Controls (bottom)
             GUI.Label(new Rect(16, sh - 28, sw, 24),
-                "WASD move · Ctrl sneak · Shift run · Click coin · H hide · E EMP · F fuse box · Q/Tab rotate · Wheel zoom · F1 AI debug",
+                "WASD move · Ctrl sneak · Shift run · Click coin · H hide · E EMP · F fuse box · Q/Tab rotate · Wheel zoom · F1 AI panel · F2 AI overlay",
                 new GUIStyle(_body) { fontSize = 12, normal = { textColor = new Color(1, 1, 1, 0.55f) } });
 
             if (_finished)

@@ -99,6 +99,9 @@ Off unless a key exists. Key from env var `ANTHROPIC_API_KEY` or `secrets.json` 
 
 ## 7. Presentation Layer
 
+Advanced AI layers (utility decisions, memory, DDA, F2 overlay) are documented in [ADVANCED_AI.md](ADVANCED_AI.md).
+
+
 | Component | Responsibility | Reference |
 |---|---|---|
 | `IsoCameraRig` | 52° pitch, 32° FOV near-orthographic framing, look-ahead follow, Q/Tab 90° rotation, zoom, shake | Shadow Tactics, Desperados III |
@@ -116,9 +119,9 @@ Run them from **Window → General → Test Runner → EditMode / PlayMode → R
 
 | Suite | Count | Covers |
 |---|---|---|
-| EditMode | 207 | Detection fill-rate maths; relic layout over 200 seeds (one relic per wing, deterministic, impossible layout → null); LLM line filter |
+| EditMode | 217 | Detection fill-rate maths; relic layout over 200 seeds (one relic per wing, deterministic, impossible layout → null); LLM line filter; utility decisions, memory, DDA |
 | PlayMode | 8 | Noise in / out of range; lit player → alert + catch; wall blocks sight; dark vs. lit fill speed; null waypoint; unreachable noise; radio range |
 
-**Last run:** 11.12.2026, all 215 passing in 6000.3.1f1.
+**Last run:** 13.12.2026, all 225 passing in 6000.3.1f1.
 
 Each test was checked against a deliberately broken implementation. For example, removing the `PathPartial` check in `TryMoveTo` makes the null-waypoint and shelf-coin tests fail. A test is only kept if it catches that kind of regression.

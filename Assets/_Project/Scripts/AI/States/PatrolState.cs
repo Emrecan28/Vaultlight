@@ -42,6 +42,7 @@ namespace Vaultlight.AI
             if (_pauseTimer > 0f) return;
             Brain.transform.rotation = _baseRot;
             _pausing = false;
+            if (Brain.TryHunch()) return; // memory-driven detour
             Advance();
             MoveToCurrent();
         }

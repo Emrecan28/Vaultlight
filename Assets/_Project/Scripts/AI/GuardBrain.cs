@@ -24,6 +24,13 @@ namespace Vaultlight.AI
         [Tooltip("Tomas: answers every radio call, not only within radioRadius")]
         [SerializeField] bool _hearsAllRadio;
 
+        [Header("Utility AI (noise decisions)")]
+        [Tooltip("Off = classic FSM: every heard noise is investigated")]
+        [SerializeField] bool _useUtilityAI = true;
+        [SerializeField] GuardPersonality _personality = GuardPersonality.Default;
+        [Tooltip("Chance scale for a hunch detour to a remembered hotspot at each waypoint")]
+        [SerializeField, Range(0, 1)] float _hunchChance = 0.6f;
+
         [Header("Flashlight (optional)")]
         [SerializeField] Light _flashlight;
         [SerializeField] Color _calmColor = Color.white;
@@ -52,6 +59,12 @@ namespace Vaultlight.AI
         public float StateTime => _stateTime;
         public float Meter => Perception.Meter;
         public bool HearsAllRadio => _hearsAllRadio;
+        public GuardMemory Memory { get; } = new GuardMemory();
+        public GuardPersonality Personality { get => _personality; set => _personality = value; }
+        public bool UseUtilityAI { get => _useUtilityAI; set => _useUtilityAI = value; }
+        /// <summary>Last utility decision, for the debug overlay and the report.</summary>
+        public NoiseResponseUtility.Result LastNoiseDecision { get; private set; }
+        public float LastNoiseDecisionTime { get; private set; } = -999f;
         public float PauseMultiplier => _pauseMultiplier;
         public IReadOnlyList<Vector3> Waypoints => _waypointPositions;
         public int WaypointIndex { get; set; }
@@ -80,6 +93,7 @@ namespace Vaultlight.AI
             _alertUntil = 0f;
             Agent.Warp(_waypointPositions[0]);
             Perception.ForgetTarget();
+            Memory.Clear();
             ChangeState(GuardStateId.Patrol, force: true);
         }
 
@@ -149,6 +163,8 @@ namespace Vaultlight.AI
         {
             float dt = Time.deltaTime;
             Perception.Tick(dt);
+            Memory.Tick(dt);
+            if (Perception.CanSeeTarget) Memory.RememberSighting(Perception.LastSeenPosition, dt * 0.8f, Time.time);
             _stateTime += dt;
 
             // Global rule: a full meter always means Chase.
@@ -190,6 +206,65 @@ namespace Vaultlight.AI
             _pendingInvestigate = false;
             if (StateId == GuardStateId.Investigate) { ((InvestigateState)_current).Restart(); return; }
             if (!ChangeState(GuardStateId.Investigate)) _pendingInvestigate = true;
+        }
+
+        /// <summary>Utility AI entry point: decide how to react to a heard noise.</summary>
+        public void OnNoiseHeard(NoiseEvent n)
+        {
+            if (!_useUtilityAI) { Investigate(n.Position); return; }
+
+            var ctx = new NoiseContext
+            {
+                distance = Vector3.Distance(transform.position, n.Position),
+                radius = n.Radius * _config.hearingMultiplier,
+                type = n.Type,
+                recentFalseAlarms = Memory.RecentFalseAlarms(Time.time),
+                heat01 = (int)AlertDirector.Level / 3f,
+                otherGuardCloser = NearestCalmColleague(n.Position) != null
+            };
+            var r = NoiseResponseUtility.Decide(ctx, _personality);
+            LastNoiseDecision = r;
+            LastNoiseDecisionTime = Time.time;
+            if (_logStates) Debug.Log($"[{_guardName}] noise {n.Type} → {r}", this);
+
+            switch (r.choice)
+            {
+                case NoiseResponse.Investigate:
+                    Investigate(n.Position);
+                    break;
+                case NoiseResponse.Ignore:
+                    if (Random.value < 0.35f) Say(ctx.recentFalseAlarms > 1 ? "Not again. Probably nothing." : "Just the building settling.");
+                    break;
+                case NoiseResponse.RadioIt:
+                    var mate = NearestCalmColleague(n.Position);
+                    if (mate != null) { mate.ReceiveRadio(n.Position); Say($"{mate.GuardName}, noise near you. Check it."); }
+                    else Investigate(n.Position);
+                    break;
+            }
+        }
+
+        GuardBrain NearestCalmColleague(Vector3 p)
+        {
+            GuardBrain best = null;
+            float bestSqr = (transform.position - p).sqrMagnitude;
+            foreach (var g in AlertManager.Guards)
+            {
+                if (g == null || g == this || !g.enabled) continue;
+                if (g.StateId != GuardStateId.Patrol && g.StateId != GuardStateId.Return) continue;
+                float d = (g.transform.position - p).sqrMagnitude;
+                if (d < bestSqr) { bestSqr = d; best = g; }
+            }
+            return best;
+        }
+
+        /// <summary>Patrol hook: maybe take a detour to the strongest remembered hotspot.</summary>
+        public bool TryHunch()
+        {
+            if (!Memory.TryGetHunch(Time.time, 45f, out var pos, out var strength)) return false;
+            if (Random.value > strength * _hunchChance) return false;
+            Say("Let me check over there again.");
+            Investigate(pos);
+            return true;
         }
 
         void HandleNoise(NoiseEvent n)
@@ -234,6 +309,7 @@ namespace Vaultlight.AI
         public void OnCaughtPlayer()
         {
             GuardEvents.RaiseCaught(this);
+            Memory.RememberSighting(transform.position, 1f, Time.time);
             Perception.ForgetTarget();
             ChangeState(GuardStateId.Return, force: true);
         }
@@ -248,7 +324,7 @@ namespace Vaultlight.AI
             if (!NavMesh.SamplePosition(target, out var hit, _config.navSampleRadius, NavMesh.AllAreas)) return false;
             var path = new NavMeshPath();
             if (!Agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) return false;
-            Agent.speed = speed * _speedMultiplier * AlertDirector.SpeedMultiplier;
+            Agent.speed = speed * _speedMultiplier * AlertDirector.SpeedMultiplier * AdaptiveDifficulty.Scale;
             Agent.isStopped = false;
             Agent.SetPath(path);
             return true;
@@ -257,7 +333,7 @@ namespace Vaultlight.AI
         /// <summary>Chase: cheaper, accepts partial paths (gets as close as it can).</summary>
         public void ChaseTowards(Vector3 target, float speed)
         {
-            Agent.speed = speed * _speedMultiplier * AlertDirector.SpeedMultiplier;
+            Agent.speed = speed * _speedMultiplier * AlertDirector.SpeedMultiplier * AdaptiveDifficulty.Scale;
             Agent.isStopped = false;
             if (NavMesh.SamplePosition(target, out var hit, _config.navSampleRadius, NavMesh.AllAreas))
                 Agent.SetDestination(hit.position);

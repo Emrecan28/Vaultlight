@@ -55,7 +55,11 @@ namespace Vaultlight.AI
             float t = 1f - _lookTimer / Mathf.Max(_lookTotal, 0.01f);
             if (!_idle) Brain.transform.rotation = _baseRot * Quaternion.Euler(0f, Mathf.Sin(t * Mathf.PI * 2f) * 90f, 0f);
             _lookTimer -= dt;
-            if (_lookTimer <= 0f) Brain.ChangeState(GuardStateId.Return);
+            if (_lookTimer <= 0f)
+            {
+                if (!_idle) Brain.Memory.RegisterFalseAlarm(Time.time); // came here, found nothing
+                Brain.ChangeState(GuardStateId.Return);
+            }
         }
 
         public override void OnStuck() => Brain.ChangeState(GuardStateId.Return, force: true);

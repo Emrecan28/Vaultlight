@@ -140,6 +140,8 @@ namespace Vaultlight.AI.EditorTools
             // ---------- systems ----------
             var directors = new GameObject("Directors");
             directors.AddComponent<AlertDirector>();
+            directors.AddComponent<AdaptiveDifficulty>();
+            directors.AddComponent<AIDebugOverlay>();
             var gd = directors.AddComponent<GuardDirector>();
             directors.AddComponent<NoiseRingFX>();
             new GameObject("RadioChatter").AddComponent<RadioChatter>();
@@ -436,8 +438,7 @@ namespace Vaultlight.AI.EditorTools
             l.transform.localPosition = Vector3.down * 0.2f;
             l.type = LightType.Point; l.range = 7.5f; l.intensity = intensity;
             l.color = color ?? new Color(1f, 0.8f, 0.52f);
-            l.shadows = LightShadows.Soft;
-            l.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;
+            l.shadows = LightShadows.None; // shadow budget goes to the guards' flashlights (the readable ones)
             s_lamps.Add(l);
         }
 
@@ -559,7 +560,6 @@ namespace Vaultlight.AI.EditorTools
             fl.transform.localRotation = Quaternion.Euler(22f, 0f, 0f);
             fl.type = LightType.Spot; fl.range = 11f; fl.spotAngle = 62f; fl.innerSpotAngle = 30f; fl.intensity = 3.2f;
             fl.shadows = LightShadows.Soft;
-            fl.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Medium;
 
             var brain = g.AddComponent<GuardBrain>();
             g.AddComponent<GuardBarks>();
@@ -573,6 +573,14 @@ namespace Vaultlight.AI.EditorTools
             so.FindProperty("_speedMultiplier").floatValue = speed;
             so.FindProperty("_pauseMultiplier").floatValue = pause;
             so.FindProperty("_hearsAllRadio").boolValue = hearsAll;
+            var pers = so.FindProperty("_personality");
+            // Ilse: curious and restless · Tomas: team player · Brann: lazy, ignores small noises
+            float cur = gName == "Ilse" ? 1.3f : gName == "Brann" ? 0.8f : 1f;
+            float laz = gName == "Brann" ? 1.4f : gName == "Ilse" ? 0.7f : 0.8f;
+            float team = gName == "Tomas" ? 1.4f : gName == "Ilse" ? 0.8f : 1f;
+            pers.FindPropertyRelative("curiosity").floatValue = cur;
+            pers.FindPropertyRelative("laziness").floatValue = laz;
+            pers.FindPropertyRelative("teamwork").floatValue = team;
             so.FindProperty("_flashlight").objectReferenceValue = fl;
             var arr = so.FindProperty("_waypoints");
             arr.arraySize = wps.Length;

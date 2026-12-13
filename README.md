@@ -60,7 +60,7 @@ The project is built around one question: **can stealth AI be both challenging a
 | `Ctrl` | Sneak (silent) | `E` | EMP nearby camera |
 | `Shift` | Run (loud) | `F` | Fuse box (when near) |
 | `H` | Hide / unhide | `Q` / `Tab` | Rotate camera |
-| `Mouse wheel` | Zoom | `F1` | AI debug panel |
+| `Mouse wheel` | Zoom | `F1` / `F2` | AI panel / AI overlay |
 
 ## AI Systems
 
@@ -73,9 +73,13 @@ The project is built around one question: **can stealth AI be both challenging a
 | **Guard Director** | Coffee breaks, power outages and delayed relic checks so that no two nights are the same. |
 | **Procedural relics** | 3 of 6 pedestals, never two in one wing, reachability-checked, seeded, with a fixed backup layout. |
 | **LLM radio chatter** | Optional Claude Haiku lines (1.5 s timeout, 12-word cap, word filter, 20 calls per run) with written fallback lines. The game never waits for it. |
+| **Utility AI layer** | Noise reactions scored (Investigate / Ignore / Radio a colleague) with response curves, fatigue and per-guard personality. |
+| **Guard memory** | Sighting hotspots that fade over time; hunch detours; false-alarm tracking. |
+| **Adaptive difficulty** | DDA scalar (0.85–1.15) nudged by catches, alerts and calm streaks; eased, clamped, fair. |
+| **AI debug overlay** | F2 shows paths, last known positions, memory and every utility decision with its scores. |
 | **Fail-safes** | Stuck detection and warp, unreachable targets, partial paths, null waypoints, offline LLM. |
 
-Full technical reference: **[docs/TECHNICAL.md](docs/TECHNICAL.md)**
+Full technical reference: **[docs/TECHNICAL.md](docs/TECHNICAL.md)** · Advanced AI: **[docs/ADVANCED_AI.md](docs/ADVANCED_AI.md)**
 
 ## Design References
 
@@ -100,7 +104,7 @@ The scene can be rebuilt at any time from **Vaultlight → Build Guard Test Scen
 | Check | Result |
 |---|---|
 | Compile | Zero errors in 6000.3.1f1 |
-| EditMode tests | 207 / 207 passing (perception math, 200-seed relic layout, chatter filter) |
+| EditMode tests | 217 / 217 passing (perception, 200-seed relic layout, chatter filter, utility AI, memory, DDA) |
 | PlayMode tests | 8 / 8 passing (hearing, range, chase + catch, walls, light, null waypoint, unreachable noise, radio range) |
 | Code style | One class per file, assembly definitions per layer, every AI-assisted file carries an `AI-assisted:` header |
 
@@ -122,6 +126,7 @@ docs/                    Design, technical reference, team plan, AI usage
 |---|---|
 | [Final Design](docs/FINAL_DESIGN.md) | Pillars, loop, systems, scoring, difficulty, demo script |
 | [Technical Reference](docs/TECHNICAL.md) | Architecture, FSM, fail-safes, APIs, tuning |
+| [Advanced AI](docs/ADVANCED_AI.md) | Utility AI, guard memory, dynamic difficulty, debug overlay |
 | [Team Plan](docs/TEAM_TASKS.md) | Roles, tasks, integration hooks, milestones |
 | [AI Usage Report](docs/AI_USAGE.md) | How AI tools were used, verified and logged |
 
