@@ -95,7 +95,7 @@ Off unless a key exists. Key from env var `ANTHROPIC_API_KEY` or `secrets.json` 
 ```json
 { "anthropicApiKey": "sk-ant-..." }
 ```
-`secrets.json` **must** be in `.gitignore` (see `gitignore_additions.txt`). 1.5 s timeout, 12-word cap, word filter, 20 calls per run, written fallback always used on failure. Budget cap 5 USD in the provider dashboard.
+`secrets.json` is already listed in `.gitignore`. 1.5 s timeout, 12-word cap, word filter, 20 calls per run, written fallback always used on failure. Budget cap 5 USD in the provider dashboard.
 
 ## 7. Presentation Layer
 
