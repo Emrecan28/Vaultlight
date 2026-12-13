@@ -1,14 +1,32 @@
-# Vaultlight — Final Task Split (deadline: 25.12.2026)
+# Vaultlight: Team Plan & Task Split
 
-Guard AI, heat, cameras, night events, relic PCG and LLM radio are **done** (Emrecan, `Assets/_Project/Scripts/AI`).
-Everyone below plugs into that code through the hooks listed. No one edits another member's folder without a PR.
+| | |
+|---|---|
+| **Deadline** | 25 December 2026 |
+| **Repository** | [github.com/Emrecan28/Vaultlight](https://github.com/Emrecan28/Vaultlight) |
+| **Producer** | Emrecan Garip |
 
-**Workflow:** branch `feature/<name>-<task>` → PR to `main` → 1 review → merge. Daily 5-line update in the group chat.
-**Rule:** every AI-assisted file starts with `// AI-assisted: <tool>, <date>; reviewed by <name>` and gets a prompt-log line.
+## Ownership
+
+| Member | Role | Folders |
+|---|---|---|
+| Emrecan Garip | Producer · AI Programmer | `Scripts/AI`, `Scripts/Presentation`, `Scripts/Editor` |
+| Kartal Yavuz | Player & Game Systems | `Scripts/Player`, `Scripts/Core` |
+| Karahan Yüce | Level Design · Art · Lighting | `Scenes/Museum.unity`, `Art/` |
+| Muhammed Nebil Arslan | UI · Audio · Integration | `Scripts/UI`, `Audio/` |
+
+**Already delivered:** guard AI, perception, heat, cameras, night events, relic PCG, LLM radio, isometric camera, vision cones, noise rings, stealth feedback, URP look, dressed test museum and a temporary demo loop. Everyone below plugs into this code through the listed hooks.
+
+## Working Agreement
+
+- **Branching:** `feature/<name>-<task>` → pull request to `main` → one review → merge.
+- **Ownership:** no one edits another member's folder without a PR.
+- **AI transparency:** every AI-assisted file starts with `// AI-assisted: <tool>, <date>; reviewed by <name>` and gets a line in [PROMPT_LOG.md](PROMPT_LOG.md).
+- **Updates:** a daily five-line update in the group chat.
 
 ---
 
-## Kartal Yavuz — Player & Game Systems (`Scripts/Player`, `Scripts/Core`)
+## Kartal Yavuz: Player & Game Systems
 | # | Task | Hook into AI | Done when |
 |---|---|---|---|
 | K1 | **PlayerController**: walk 3.5 / sneak 1.8 / run 6 m/s, crouch, CharacterController, Input System | — | moves on NavMesh level, no jitter |
@@ -17,13 +35,13 @@ Everyone below plugs into that code through the hooks listed. No one edits anoth
 | K4 | **Gadgets**: coin throw (arc + preview), EMP (6 m) | coin: `NoiseSystem.Emit(land, 7, Coin)` · EMP: `SecurityCamera.Disable(12)` | counts shown in HUD |
 | K5 | **HidingSpot** (locker, case) | implement `IGuardSearchable`, set `GuardTarget.IsHidden` | guard search opens it |
 | K6 | **RelicPickup** + carry | `GuardDirector.Instance.ReportRelicTaken(pedestal)` | 30 s later guard checks |
-| K7 | **GameManager**: score, rank, checkpoints, restart, seed display | `GuardEvents.PlayerCaught`, `AlertRaised`, `AlertDirector.LevelChanged` (Lockdown closes main exit 20 s), `g.ResetToStart()`, `AlertDirector.Instance.ResetForNewRun()` | full run playable start→rank |
+| K7 | **GameManager**: replaces the temporary `DemoHeistLoop` (score, rank, checkpoints, restart, seed display) | `GuardEvents.PlayerCaught`, `AlertRaised`, `AlertDirector.LevelChanged` (Lockdown closes main exit 20 s), `g.ResetToStart()`, `AlertDirector.Instance.ResetForNewRun()` | full run playable start→rank |
 | K8 | Difficulty select (Easy/Normal/Hard config assets) | swap `GuardConfig` on guards | 3 modes feel different |
 
-## Karahan Yüce — Level, Art & Lighting (`Scenes/Museum.unity`, `Art/`)
+## Karahan Yüce: Level, Art & Lighting
 | # | Task | Hook into AI | Done when |
 |---|---|---|---|
-| Y1 | **Museum blockout → final** (3 wings, staff room, storage, loading dock) following `Test_Emrecan.unity` layout | walls on **Occluders** layer, NavMeshSurface baked | guards patrol all wings |
+| Y1 | **Museum blockout → final** (3 wings, staff room, storage, loading dock) following the `Test_Emrecan.unity` layout and the procedural look in `VaultlightLook` | walls on **Occluders** layer, NavMeshSurface baked | guards patrol all wings |
 | Y2 | **Lighting pass**: warm lamps, cold moonlight, clear dark pockets on every route | lamps listed in `GuardDirector._museumLights` | every room has a safe path |
 | Y3 | **Light switches** + room triggers | room trigger → `guard.NotifyDarkRoom(center)` | 60 % checks visible in play |
 | Y4 | **Fuse box** prop + interaction | `GuardDirector.Instance.TriggerPowerOutage(pos)` | outage + repair works |
@@ -31,18 +49,18 @@ Everyone below plugs into that code through the hooks listed. No one edits anoth
 | Y6 | **Camera props** (2–4) + squeaky tiles + pressure plates placement | `SecurityCamera` on each | readable from player view |
 | Y7 | Guard models/animations (idle, walk, run, look-around) | Animator reads `NavMeshAgent.velocity` + `GuardBrain.StateId` | no T-pose anywhere |
 
-## Muhammed Nebil Arslan — UI, Audio & Integration (`Scripts/UI`, `Audio/`)
+## Muhammed Nebil Arslan: UI, Audio & Integration
 | # | Task | Hook into AI | Done when |
 |---|---|---|---|
 | N1 | **HUD**: relics, coins/EMP, timer, **heat bar** | `AlertDirector.Level`, `.CooldownProgress` | readable at 1080p |
-| N2 | **Guard widget** (final look replaces `GuardStateIndicator`) | `GuardEvents.StateChanged`, `guard.Meter` | ? ! arc pulse at 0.4/1.0 |
+| N2 | **Guard widget** (final look replaces `GuardStateIndicator`; vision cones already exist) | `GuardEvents.StateChanged`, `guard.Meter` | ? ! arc pulse at 0.4/1.0 |
 | N3 | **Subtitles / toasts** for barks, radio and night events | `GuardEvents.Bark`, `GuardDirector.NightEvent` | max 2 lines, 3 s |
 | N4 | **Adaptive music**: 4 layers by heat + chase stinger | `AlertDirector.LevelChanged`, `GuardEvents.AlertRaised` | smooth crossfades |
 | N5 | **SFX**: steps by surface, coin, EMP, fuse, camera beep, heartbeat (meter > 0.6) | `NoiseSystem.NoiseEmitted`, `SecurityCamera.Triggered` | mixer groups + ducking |
 | N6 | **Menus**: main, difficulty, pause, rank screen (score breakdown + seed) | GameManager events | gamepad + mouse |
 | N7 | **Integration owner**: merges, weekly build, final video (see design §10) | — | build runs on a clean PC |
 
-## Emrecan Garip — Producer & AI (remaining)
+## Emrecan Garip: Producer & AI (remaining)
 | # | Task |
 |---|---|
 | E1 | Review & merge all PRs touching AI hooks |

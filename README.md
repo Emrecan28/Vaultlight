@@ -1,31 +1,135 @@
-# Vaultlight
+<div align="center">
 
-One-night museum heist stealth game · Unity 6.3 LTS (6000.3.1f1) · Game Studio: AI in Game Development (final project)
+# VAULTLIGHT
 
-**Team:** Emrecan Garip (Producer, AI) · Kartal Yavuz (Player & Systems) · Karahan Yüce (Level & Art) · Muhammed Nebil Arslan (UI, Audio, Integration)
+**A one-night museum heist where light is your enemy and every guard shows what it is thinking.**
 
-| Read first | |
+Isometric 3D stealth · Unity 6.3 LTS (URP) · AI-driven guards · Game Studio: AI in Game Development — Final Project
+
+![Vaultlight gameplay](docs/img/gameplay_noise.jpg)
+
+</div>
+
+---
+
+## Overview
+
+Vaultlight is a short-session stealth game set in the Halden City Museum after closing time. The player slips in through the staff room, steals up to three relics and escapes through the loading dock. Three night guards patrol the wings. They see, hear, radio each other and react to an escalating museum alert level.
+
+The project is built around one question: **can stealth AI be both challenging and perfectly readable?** Every system therefore has two halves: the AI that makes the decision and the feedback that makes that decision visible to the player.
+
+| | |
 |---|---|
-| [docs/FINAL_DESIGN.md](docs/FINAL_DESIGN.md) | what we are building for the final |
-| [docs/TEAM_TASKS.md](docs/TEAM_TASKS.md) | who does what, hooks, deadlines |
-| [README_GuardAI.md](README_GuardAI.md) | guard AI module, API, tests |
+| **Genre** | Isometric stealth / heist |
+| **Engine** | Unity 6.3 LTS (6000.3.1f1), Universal Render Pipeline |
+| **Session** | 8–12 minutes, replayable (seeded relic layouts) |
+| **Team** | Emrecan Garip · Kartal Yavuz · Karahan Yüce · Muhammed Nebil Arslan |
+| **Course** | Game Studio: AI in Game Development, Final (25.12.2026) |
 
-## Start
-1. Clone, open the folder with **Unity 6.3 LTS (6000.3.1f1)** from Unity Hub (Add → Add project from disk).
-2. Menu **Vaultlight → Build Guard Test Scene**, press Play.
-3. Branch per task: `feature/<name>-<task>`, PR into `main`.
+## Gameplay
 
-## Status (11.12.2026)
-- Opens clean in **Unity 6.3 LTS (6000.3.1f1)**, zero errors/warnings.
-- Tests: **207 EditMode + 8 PlayMode, all green**.
-- `ProjectAutoSetup` sets Force Text, visible meta files and the `Occluders` layer on every machine automatically.
-- `Test_Emrecan.unity` is not in git: it is built and opened automatically the first time the project opens (or use **Vaultlight → Build Guard Test Scene**). Then press Play.
+<table>
+<tr>
+<td width="50%"><img src="docs/img/gameplay_hall.jpg" alt="Central hall"></td>
+<td width="50%"><img src="docs/img/gameplay_spotted.jpg" alt="Spotted by a guard"></td>
+</tr>
+<tr>
+<td><sub>Central hall: marble, columns and a guard on patrol. The player is hidden in shadow (blue ring).</sub></td>
+<td><sub>Spotted: the vision cone turns red, the guard radios the others and the museum alert rises to <i>Wary</i>.</sub></td>
+</tr>
+</table>
 
-## Look & feel (13.12.2026)
-Built on what makes stealth readable in Shadow Tactics and Mark of the Ninja:
-- **3/4 iso camera** (Q/Tab rotate, wheel zoom, look-ahead, shake on catch); W is always "up the screen".
-- **Floor vision cones** clipped by walls, bright near zone, colour = guard state.
-- **Noise rings** show exactly how far every sound travels.
-- **Hidden/visible** is never a guess: visor glow, ground ring, vignette + desaturation in shadow, HUD tag.
-- **URP night look**: ACES, warm bloom on lamps, cold moonlight, grain; marble/parquet/carpet, paintings with picture lights (light pools = danger), display cases, columns, rope barriers, loading dock exit.
-- **Full demo run** (temporary until GameManager): steal relics, get caught → staff room, escape → rank screen.
+**Core loop:** observe patrols → move through shadows → distract → steal → escape → rank.
+
+| Mechanic | How it works |
+|---|---|
+| **Light = visibility** | Detection speed scales with the light on the player (0.25× in shadow, 1× in full light). Lamps, picture lights and moonlight create readable light pools. |
+| **Sound** | Walking, running, coins and switches emit noise with a fixed radius. Guards inside the radius investigate. |
+| **Vision cones** | Each guard's cone is drawn on the floor, clipped by walls. The near zone detects faster. Colour shows the guard's state. |
+| **Museum alert (heat)** | Calm → Wary → Alarmed → Lockdown. Each alert makes all guards faster and sharper. Quiet time lowers it. |
+| **Security cameras** | Sweep, track the player in light and call the two nearest guards. An EMP disables a camera for 12 s. |
+| **Night events** | Coffee breaks open timed gaps. The fuse box causes a power outage. A missing relic is checked 30 s after theft. |
+| **Gadgets** | 3 coins (distraction), 2 EMPs, hiding spots. |
+| **Rank** | Score from relics, ghost bonus, time, alerts and catches → S / A / B / C. |
+
+### Controls
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| `WASD` | Move (camera-relative) | `Left click` | Throw coin |
+| `Ctrl` | Sneak (silent) | `E` | EMP nearby camera |
+| `Shift` | Run (loud) | `F` | Fuse box (when near) |
+| `H` | Hide / unhide | `Q` / `Tab` | Rotate camera |
+| `Mouse wheel` | Zoom | `F1` | AI debug panel |
+
+## AI Systems
+
+| System | Summary |
+|---|---|
+| **Guard FSM** | Six states (Patrol, Suspicious, Investigate, Chase, Search, Return), one class per state, 0.5 s anti-flicker. |
+| **Perception** | 90° / 10 m sight cone, line-of-sight raycast against an `Occluders` layer, light-weighted suspicion meter, hearing via a decoupled noise bus. |
+| **Coordination** | Radio calls within 15 m. One guard (Tomas) answers every call. |
+| **Alert Director** | Global heat that scales speed, view distance and forgetfulness. |
+| **Guard Director** | Coffee breaks, power outages and delayed relic checks so that no two nights are the same. |
+| **Procedural relics** | 3 of 6 pedestals, never two in one wing, reachability-checked, seeded, with a fixed backup layout. |
+| **LLM radio chatter** | Optional Claude Haiku lines (1.5 s timeout, 12-word cap, word filter, 20 calls per run) with written fallback lines. The game never waits for it. |
+| **Fail-safes** | Stuck detection and warp, unreachable targets, partial paths, null waypoints, offline LLM. |
+
+Full technical reference: **[docs/TECHNICAL.md](docs/TECHNICAL.md)**
+
+## Design References
+
+| Game | What we took | Where it lives |
+|---|---|---|
+| *Shadow Tactics: Blades of the Shogun* | Floor vision cones with a dangerous near zone; isometric camera | `VisionConeRenderer`, `IsoCameraRig` |
+| *Mark of the Ninja* | Every audible noise is drawn as a ring; hidden vs. visible is never a guess | `NoiseRingFX`, `StealthFeedback` |
+| *Splinter Cell* (Clint Hocking's lighting talk) | Realistic lighting can hurt stealth readability → no ambient occlusion, dark wall caps, clear light pools | `VaultlightLook`, scene builder |
+| *Monaco*, *Invisible Inc.* | Short heist runs, scoring and rank for replay | `DemoHeistLoop` |
+
+## Getting Started
+
+1. Install **Unity 6.3 LTS (6000.3.1f1)** from Unity Hub.
+2. Clone the repository and choose **Hub → Add → Add project from disk**.
+3. Open the project. `ProjectAutoSetup` configures URP, text serialization and the `Occluders` layer, then builds and opens the test scene.
+4. Press **Play**.
+
+The scene can be rebuilt at any time from **Vaultlight → Build Guard Test Scene**.
+
+## Quality
+
+| Check | Result |
+|---|---|
+| Compile | Zero errors in 6000.3.1f1 |
+| EditMode tests | 207 / 207 passing (perception math, 200-seed relic layout, chatter filter) |
+| PlayMode tests | 8 / 8 passing (hearing, range, chase + catch, walls, light, null waypoint, unreachable noise, radio range) |
+| Code style | One class per file, assembly definitions per layer, every AI-assisted file carries an `AI-assisted:` header |
+
+## Repository Layout
+
+```
+Assets/_Project/
+  Scripts/AI/            Guard brain, perception, directors, relic PCG, LLM chatter   (Vaultlight.AI)
+  Scripts/Presentation/  Camera, vision cones, noise rings, stealth feedback, relics   (Vaultlight.Presentation)
+  Scripts/AIDebug/       Test player, light sampler, demo heist loop, debug HUD        (Vaultlight.AI.Debug)
+  Scripts/Editor/        Scene builder, URP look, project auto-setup                   (Vaultlight.AI.Editor)
+  Tests/                 EditMode + PlayMode
+docs/                    Design, technical reference, team plan, AI usage
+```
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Final Design](docs/FINAL_DESIGN.md) | Pillars, loop, systems, scoring, difficulty, demo script |
+| [Technical Reference](docs/TECHNICAL.md) | Architecture, FSM, fail-safes, APIs, tuning |
+| [Team Plan](docs/TEAM_TASKS.md) | Roles, tasks, integration hooks, milestones |
+| [AI Usage Report](docs/AI_USAGE.md) | How AI tools were used, verified and logged |
+
+## Team
+
+| Member | Role |
+|---|---|
+| **Emrecan Garip** | Producer · AI Programmer |
+| **Kartal Yavuz** | Player & Game Systems |
+| **Karahan Yüce** | Level Design · Art · Lighting |
+| **Muhammed Nebil Arslan** | UI · Audio · Integration |

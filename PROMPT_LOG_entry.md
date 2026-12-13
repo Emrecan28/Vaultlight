@@ -1,3 +1,0 @@
-| Date | Member | Tool | Prompt (short) | Output | What we checked / changed |
-|---|---|---|---|---|---|
-| 10.12.2026 | Emrecan Garip | Claude (chat assistant) | Read our midterm package PDF and implement my part (guard AI) for the final, professional quality. | Guard FSM (6 states), perception, AlertManager, RelicSpawner, RadioChatter (LLM + fallback), debug tools, test-scene builder, 4 EditMode + 8 PlayMode tests | TODO after import: compiles with zero warnings in 6000.3.1f1; all tests green; break-on-purpose check for each test; read every state class line by line; fill "reviewed by" headers |

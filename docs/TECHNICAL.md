@@ -1,29 +1,22 @@
-# Vaultlight · Guard AI module
+# Vaultlight: Technical Reference
 
-**Owner:** Emrecan Garip (Producer, AI Programmer) · **Branch:** `feature/emrecan-guard-fsm`
-**Unity:** 6.3 LTS (6000.3.1f1), Built-in RP · **Packages:** AI Navigation, Input System, Test Framework
+| | |
+|---|---|
+| **Engine** | Unity 6.3 LTS (6000.3.1f1), Universal Render Pipeline 17.3 |
+| **Packages** | AI Navigation 2.0, Input System 1.17, Test Framework, URP |
+| **Assemblies** | `Vaultlight.AI` (no package deps) · `Vaultlight.Presentation` · `Vaultlight.AI.Debug` · `Vaultlight.AI.Editor` · tests |
+| **Owner** | Emrecan Garip (AI Programmer) |
 
-Covers task board **T01, T05, T09, T13, T17** plus the AI parts of the GDD:
-6-state guard FSM, perception (sight cone + light value + hearing), radio call, PCG relic placement,
-LLM radio chatter (nice-to-have) and every fallback in GDD §5.
+This document covers the guard AI, the systems around it (heat, cameras, night events, relic PCG, LLM chatter), the presentation layer that makes the AI readable, and the editor tooling.
 
 ---
 
-## 1. Five-minute start
-1. Copy `Assets/_Project/...` into the project (keep the folders).
-2. Make sure **AI Navigation**, **Input System** and **Test Framework** are installed (Package Manager).
-3. Menu **Vaultlight → Build Guard Test Scene**.
-   This creates `Scenes/Test_Emrecan.unity`, the `Occluders` layer, `Config/GuardConfig_Default.asset`, bakes the NavMesh and places 3 guards, 7 lamps, 6 pedestals, a debug player, camera and HUD.
-4. Press **Play**.
+## 1. Quick Start
 
-| Key | Action |
-|---|---|
-| WASD | move (walk 3.5 m/s, noise 3 m) |
-| Ctrl / Shift | sneak (silent) / run (noise 8 m) |
-| Left click | throw coin (noise 7 m, range 10 m) |
-| H | hide / unhide (test hiding rule) |
-| R | reset all guards |
-| F1 | AI debug panel |
+1. Open the project in Unity 6.3 LTS. `ProjectAutoSetup` enables URP, Force Text serialization, visible meta files and the `Occluders` layer.
+2. If no scene is open, the test scene is built and opened automatically. Otherwise use **Vaultlight → Build Guard Test Scene**.
+3. The builder creates the museum, bakes the NavMesh, places 3 guards, 3 cameras, lights, props, 6 pedestals, the player, camera, HUD and directors.
+4. Press **Play**. Controls are listed in the [README](../README.md#controls).
 
 ## 2. Architecture
 ```mermaid
@@ -64,7 +57,7 @@ Player and guards never reference each other. Everything goes through `GuardTarg
 | Unreachable pedestal | NavMesh path from start | pedestal removed, backup layout | `RelicSpawner` |
 | LLM slow / offline / no key | 1.5 s timeout | written lines | `RadioChatter` |
 
-## 3. Files
+## 3. Source Files
 ```
 Scripts/AI/                 runtime (asmdef Vaultlight.AI, no package deps)
   GuardBrain  GuardPerception  GuardConfig  GuardTarget
@@ -78,7 +71,7 @@ Tests/EditMode/             perception math · relic PCG (200 seeds) · chatter 
 Tests/PlayMode/             8 FSM tests: noise, range, chase+catch, wall, light, null WP, shelf coin, radio
 ```
 
-## 4. Contract for the team
+## 4. Integration Contract
 | Who | What to call |
 |---|---|
 | **Kartal** – PlayerVisibility | `GetComponent<GuardTarget>().LightValue = value; // 0..1 every frame` (then remove `SimpleLightSampler`) |
@@ -97,13 +90,35 @@ All numbers are in `GuardConfig` (one asset, or one per guard). Personalities ar
 | Tomas | Central | 1.0 | 1.0 | ✔ |
 | Brann | East | 0.8 | 1.5 | – |
 
-## 6. LLM radio chatter (optional)
+## 6. LLM Radio Chatter (optional)
 Off unless a key exists. Key from env var `ANTHROPIC_API_KEY` or `secrets.json` next to `Assets/`:
 ```json
 { "anthropicApiKey": "sk-ant-..." }
 ```
 `secrets.json` **must** be in `.gitignore` (see `gitignore_additions.txt`). 1.5 s timeout, 12-word cap, word filter, 20 calls per run, written fallback always used on failure. Budget cap 5 USD in the provider dashboard.
 
-## 7. Tests
-Window → General → Test Runner → EditMode / PlayMode → Run All. Expected: all green.
-Tip for the prompt log: break `TryMoveTo` (remove the `PathPartial` check) and `NullWaypoint`/`ShelfCoin` tests must fail. Then they count as kept tests.
+## 7. Presentation Layer
+
+| Component | Responsibility | Reference |
+|---|---|---|
+| `IsoCameraRig` | 52° pitch, 32° FOV near-orthographic framing, look-ahead follow, Q/Tab 90° rotation, zoom, shake | Shadow Tactics, Desperados III |
+| `VisionConeRenderer` | Per-frame fan mesh (48 rays) clipped by `Occluders`; near zone brighter; colour from state and meter | Shadow Tactics viewcone |
+| `NoiseRingFX` | Pooled expanding rings at the true noise radius, coloured by noise type | Mark of the Ninja |
+| `StealthFeedback` | Visor glow, ground ring, vignette and saturation driven by light; heat tint; hit-stop and shake on catch | Mark of the Ninja ("transparent stealth") |
+| `CharacterBob` | Procedural bob, sway and lean until skeletal animation lands | — |
+| `RelicVisual` | Procedural relics (Sun Disk, Glass Crown, Bronze Owl) with their own light | — |
+| `VaultlightLook` (editor) | Creates the URP asset, the night post-processing profile, procedural textures and materials | — |
+
+The presentation layer only **reads** AI state (`GuardBrain.StateId`, `Meter`, `GuardEvents`, `NoiseSystem`). The AI assembly has no dependency on it, so the AI can be tested headless.
+
+## 8. Tests
+Run them from **Window → General → Test Runner → EditMode / PlayMode → Run All**.
+
+| Suite | Count | Covers |
+|---|---|---|
+| EditMode | 207 | Detection fill-rate maths; relic layout over 200 seeds (one relic per wing, deterministic, impossible layout → null); LLM line filter |
+| PlayMode | 8 | Noise in / out of range; lit player → alert + catch; wall blocks sight; dark vs. lit fill speed; null waypoint; unreachable noise; radio range |
+
+**Last run:** 11.12.2026, all 215 passing in 6000.3.1f1.
+
+Each test was checked against a deliberately broken implementation. For example, removing the `PathPartial` check in `TryMoveTo` makes the null-waypoint and shelf-coin tests fail. A test is only kept if it catches that kind of regression.

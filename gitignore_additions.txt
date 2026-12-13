@@ -1,4 +1,0 @@
-# --- add to the repo .gitignore (Vaultlight) ---
-secrets.json
-*.secrets.json
-.env
