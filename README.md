@@ -54,13 +54,15 @@ The project is built around one question: **can stealth AI be both challenging a
 
 ### Controls
 
+Real player (`Test_Kartal.unity`, see [Player & Game Systems](docs/PLAYER_SYSTEMS.md)):
+
 | Key | Action | Key | Action |
 |---|---|---|---|
-| `WASD` | Move (camera-relative) | `Left click` | Throw coin |
-| `Ctrl` | Sneak (silent) | `E` | EMP nearby camera |
-| `Shift` | Run (loud) | `F` | Fuse box (when near) |
-| `H` | Hide / unhide | `Q` / `Tab` | Rotate camera |
-| `Mouse wheel` | Zoom | `F1` / `F2` | AI panel / AI overlay |
+| `WASD` | Move (camera-relative) | Hold `LMB` | Aim coin (arc preview), release to throw |
+| `Ctrl` / `C` | Sneak, crouched (silent) | `G` | EMP nearby camera |
+| `Shift` | Run (loud) | Hold `E` | Steal relic / hide / fuse box |
+| `Esc` | Pause | `Q` / `Tab`, wheel | Rotate / zoom camera |
+| Gamepad | Left stick, B sneak, LT run, A interact, right stick + RT coin, Y EMP, Start pause | `F1` / `F2` | AI panel / AI overlay |
 
 ## AI Systems
 
@@ -98,14 +100,15 @@ Full technical reference: **[docs/TECHNICAL.md](docs/TECHNICAL.md)** · Advanced
 4. Press **Play**.
 
 The scene can be rebuilt at any time from **Vaultlight → Build Guard Test Scene**.
+For the full game loop with the real player, GameManager and difficulty select, use **Vaultlight → Build Kartal Test Scene (real player + GameManager)**: it builds `Test_Kartal.unity` from the same museum.
 
 ## Quality
 
 | Check | Result |
 |---|---|
-| Compile | Zero errors in 6000.3.1f1 |
-| EditMode tests | 217 / 217 passing (perception, 200-seed relic layout, chatter filter, utility AI, memory, DDA) |
-| PlayMode tests | 8 / 8 passing (hearing, range, chase + catch, walls, light, null waypoint, unreachable noise, radio range) |
+| Compile | Zero errors (Emrecan: 6000.3.1f1; Kartal's systems checked in batch mode on a copy of the project) |
+| EditMode tests | 233 / 233 passing (perception, 200-seed relic layout, chatter filter, utility AI, memory, DDA; score, rank, light math, coin arc, difficulty assets) |
+| PlayMode tests | 26 / 26 passing (guard AI: hearing, range, chase + catch, walls, light, null waypoint, unreachable noise, radio range; player: speeds, crouch, light, footsteps, landing, squeaky tile, coin, EMP, hiding, steal + escape, catches, Lockdown, dawn, restart, difficulty; museum bot run start → 3 relics → rank S → restart) |
 | Code style | One class per file, assembly definitions per layer, every AI-assisted file carries an `AI-assisted:` header |
 
 ## Repository Layout
@@ -114,6 +117,8 @@ The scene can be rebuilt at any time from **Vaultlight → Build Guard Test Scen
 Assets/_Project/
   Scripts/AI/            Guard brain, perception, directors, relic PCG, LLM chatter   (Vaultlight.AI)
   Scripts/Presentation/  Camera, vision cones, noise rings, stealth feedback, relics   (Vaultlight.Presentation)
+  Scripts/Player/        Player controller, light value, noise, coin/EMP, hiding, carry (Vaultlight.Player)
+  Scripts/Core/          GameManager, dawn timer, exits, relic pickup, score, difficulty (Vaultlight.Core)
   Scripts/AIDebug/       Test player, light sampler, demo heist loop, debug HUD        (Vaultlight.AI.Debug)
   Scripts/Editor/        Scene builder, URP look, project auto-setup                   (Vaultlight.AI.Editor)
   Tests/                 EditMode + PlayMode
@@ -127,6 +132,7 @@ docs/                    Design, technical reference, team plan, AI usage
 | [Final Design](docs/FINAL_DESIGN.md) | Pillars, loop, systems, scoring, difficulty, demo script |
 | [Technical Reference](docs/TECHNICAL.md) | Architecture, FSM, fail-safes, APIs, tuning |
 | [Advanced AI](docs/ADVANCED_AI.md) | Utility AI, guard memory, dynamic difficulty, debug overlay |
+| [Player & Game Systems](docs/PLAYER_SYSTEMS.md) | Player controller, visibility, noise, gadgets, hiding, GameManager, difficulty (Kartal) |
 | [Team Plan](docs/TEAM_TASKS.md) | Roles, tasks, integration hooks, milestones |
 | [AI Usage Report](docs/AI_USAGE.md) | How AI tools were used, verified and logged |
 

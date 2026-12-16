@@ -27,6 +27,9 @@
 ---
 
 ## Kartal Yavuz: Player & Game Systems
+
+**Status (16.12):** K1–K8 implemented and tested, see [PLAYER_SYSTEMS.md](PLAYER_SYSTEMS.md). Test scene: **Vaultlight → Build Kartal Test Scene**.
+
 | # | Task | Hook into AI | Done when |
 |---|---|---|---|
 | K1 | **PlayerController**: walk 3.5 / sneak 1.8 / run 6 m/s, crouch, CharacterController, Input System | — | moves on NavMesh level, no jitter |

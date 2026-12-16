@@ -1,0 +1,10 @@
+{
+    "name": "Vaultlight.Core",
+    "rootNamespace": "Vaultlight.Core",
+    "references": [
+        "Vaultlight.AI",
+        "Vaultlight.Presentation",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}
