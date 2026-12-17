@@ -29,6 +29,7 @@ namespace Vaultlight.AI.DebugTools
         {
             var kb = Keyboard.current;
             if (kb == null) return;
+            if (Time.timeScale <= 0f) return; // menu / rank screen open: clicks belong to the UI
 
             Vector3 dir = Vector3.zero;
             if (kb.wKey.isPressed) dir.z += 1; if (kb.sKey.isPressed) dir.z -= 1;

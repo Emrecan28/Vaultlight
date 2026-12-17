@@ -206,6 +206,9 @@ namespace Vaultlight.AI.EditorTools
             loop.exitZone = exit;
             loop.exitSize = new Vector3(5f, 3f, 3.6f);
 
+            // ---------- UI + audio (Nebil: HUD, guard widgets, subtitles, menus, rank screen, music, SFX) ----------
+            new GameObject("VaultlightUI").AddComponent<Vaultlight.UI.VaultlightUI>();
+
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

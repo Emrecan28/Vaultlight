@@ -1,0 +1,6 @@
+{
+    "name": "Vaultlight.UI",
+    "rootNamespace": "Vaultlight.UI",
+    "references": ["Vaultlight.AI", "Vaultlight.Presentation", "Vaultlight.Audio", "Unity.InputSystem", "UnityEngine.UI"],
+    "autoReferenced": true
+}

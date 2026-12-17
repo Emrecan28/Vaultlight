@@ -1,0 +1,7 @@
+{
+    "name": "Vaultlight.UI.Editor",
+    "rootNamespace": "Vaultlight.UI.EditorTools",
+    "references": ["Vaultlight.UI", "Vaultlight.Audio"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

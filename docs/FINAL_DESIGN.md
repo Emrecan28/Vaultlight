@@ -175,7 +175,7 @@ Each mode is a separate `GuardConfig` asset.
 | Dressed test museum, demo run with rank screen | **Done** (temporary GameManager) |
 | Final player controller, hiding spots, gadgets UI | In progress (Kartal) |
 | Final level art, models, animations | In progress (Karahan) |
-| Final HUD, menus, adaptive music, SFX | In progress (Nebil) |
+| Final HUD, menus, adaptive music, SFX | Code done with placeholder sounds, in-editor check pending (Nebil, [UI_AUDIO.md](UI_AUDIO.md)) |
 
 ## 11. Demo Script (final video, about 3 min)
 

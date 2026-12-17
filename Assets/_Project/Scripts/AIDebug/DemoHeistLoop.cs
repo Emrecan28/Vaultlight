@@ -1,9 +1,11 @@
 // AI-assisted: Claude, 2026-12-13; reviewed by <member>
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using Vaultlight.AI;
 using Vaultlight.Presentation;
+using Vaultlight.UI;
 
 namespace Vaultlight.AI.DebugTools
 {
@@ -11,8 +13,10 @@ namespace Vaultlight.AI.DebugTools
     /// TEMPORARY full run for the test scene until Kartal's GameManager lands (K6/K7):
     /// steal relics by touching them, get caught → back to start, escape through the loading dock with
     /// at least one relic → rank screen (FINAL_DESIGN §7 scoring). Includes the in-game HUD.
+    /// Implements IRunInfo so the final UI (Vaultlight.UI) can show it; when a VaultlightUI is in the scene
+    /// the old OnGUI HUD below is skipped.
     /// </summary>
-    public class DemoHeistLoop : MonoBehaviour
+    public class DemoHeistLoop : MonoBehaviour, IRunInfo
     {
         public Transform playerStart;
         public Transform exitZone;
@@ -49,6 +53,7 @@ namespace Vaultlight.AI.DebugTools
 
         void OnEnable()
         {
+            RunInfo.Register(this);
             GuardEvents.PlayerCaught += OnCaught;
             GuardEvents.AlertRaised += OnAlert;
             GuardDirector.NightEvent += Toast;
@@ -56,6 +61,7 @@ namespace Vaultlight.AI.DebugTools
 
         void OnDisable()
         {
+            RunInfo.Unregister(this);
             GuardEvents.PlayerCaught -= OnCaught;
             GuardEvents.AlertRaised -= OnAlert;
             GuardDirector.NightEvent -= Toast;
@@ -140,8 +146,40 @@ namespace Vaultlight.AI.DebugTools
 
         static Texture2D Solid(Color c) { var t = new Texture2D(1, 1); t.SetPixel(0, 0, c); t.Apply(); return t; }
 
+        // ---------------- IRunInfo (read by Vaultlight.UI) ----------------
+
+        readonly List<ScoreLine> _breakdown = new List<ScoreLine>();
+        RelicSpawner _spawner;
+        int Gadgets => _mover != null ? _mover.Coins + _mover.Emps : 0;
+
+        public int RelicsCollected => _relics;
+        public int RelicsTotal => _total;
+        public int Coins => _mover != null ? _mover.Coins : -1;
+        public int Emps => _mover != null ? _mover.Emps : -1;
+        public int Catches => _catches;
+        public int MaxCatches => 0; // the demo has no catch limit
+        public int Alerts => _alerts;
+        public float Elapsed => _time;
+        public float TimeLeft => -1f; // no dawn timer in the demo
+        public int Seed
+        {
+            get
+            {
+                if (_spawner == null) _spawner = FindAnyObjectByType<RelicSpawner>();
+                return _spawner != null ? _spawner.LastSeed : 0;
+            }
+        }
+        public RunPhase Phase => _finished ? RunPhase.Escaped : RunPhase.Playing;
+        int IRunInfo.Score => ScoreRules.Compute(_relics, _alerts, _catches, _time, Gadgets);
+        string IRunInfo.Rank => ScoreRules.Rank(ScoreRules.Compute(_relics, _alerts, _catches, _time, Gadgets));
+        public IReadOnlyList<ScoreLine> ScoreBreakdown
+        {
+            get { ScoreRules.Compute(_relics, _alerts, _catches, _time, Gadgets, _breakdown); return _breakdown; }
+        }
+
         void OnGUI()
         {
+            if (VaultlightUI.Instance != null) return; // the final UI draws the HUD and the rank screen
             Styles();
             float sw = Screen.width, sh = Screen.height;
 

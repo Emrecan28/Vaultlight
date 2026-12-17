@@ -50,6 +50,9 @@
 | Y7 | Guard models/animations (idle, walk, run, look-around) | Animator reads `NavMeshAgent.velocity` + `GuardBrain.StateId` | no T-pose anywhere |
 
 ## Muhammed Nebil Arslan: UI, Audio & Integration
+
+> **Status 17.12:** N1–N6 implemented in `Scripts/UI` and `Scripts/Audio` (placeholder sounds generated in code). Details and the GameManager contract (`IRunInfo`): [UI_AUDIO.md](UI_AUDIO.md). Next: in-editor QA pass, real recorded / CC0 sounds, N7.
+
 | # | Task | Hook into AI | Done when |
 |---|---|---|---|
 | N1 | **HUD**: relics, coins/EMP, timer, **heat bar** | `AlertDirector.Level`, `.CooldownProgress` | readable at 1080p |

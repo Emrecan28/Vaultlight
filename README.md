@@ -61,6 +61,7 @@ The project is built around one question: **can stealth AI be both challenging a
 | `Shift` | Run (loud) | `F` | Fuse box (when near) |
 | `H` | Hide / unhide | `Q` / `Tab` | Rotate camera |
 | `Mouse wheel` | Zoom | `F1` / `F2` | AI panel / AI overlay |
+| `Esc` / `Start` | Pause menu | | |
 
 ## AI Systems
 
@@ -114,6 +115,8 @@ The scene can be rebuilt at any time from **Vaultlight → Build Guard Test Scen
 Assets/_Project/
   Scripts/AI/            Guard brain, perception, directors, relic PCG, LLM chatter   (Vaultlight.AI)
   Scripts/Presentation/  Camera, vision cones, noise rings, stealth feedback, relics   (Vaultlight.Presentation)
+  Scripts/UI/            HUD, guard widgets, subtitles, menus, rank screen             (Vaultlight.UI)
+  Scripts/Audio/         Adaptive music, SFX, procedural placeholder sounds            (Vaultlight.Audio)
   Scripts/AIDebug/       Test player, light sampler, demo heist loop, debug HUD        (Vaultlight.AI.Debug)
   Scripts/Editor/        Scene builder, URP look, project auto-setup                   (Vaultlight.AI.Editor)
   Tests/                 EditMode + PlayMode
@@ -127,6 +130,7 @@ docs/                    Design, technical reference, team plan, AI usage
 | [Final Design](docs/FINAL_DESIGN.md) | Pillars, loop, systems, scoring, difficulty, demo script |
 | [Technical Reference](docs/TECHNICAL.md) | Architecture, FSM, fail-safes, APIs, tuning |
 | [Advanced AI](docs/ADVANCED_AI.md) | Utility AI, guard memory, dynamic difficulty, debug overlay |
+| [UI & Audio](docs/UI_AUDIO.md) | HUD, guard widget, subtitles, menus, rank screen, adaptive music, SFX |
 | [Team Plan](docs/TEAM_TASKS.md) | Roles, tasks, integration hooks, milestones |
 | [AI Usage Report](docs/AI_USAGE.md) | How AI tools were used, verified and logged |
 

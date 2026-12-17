@@ -1,0 +1,6 @@
+{
+    "name": "Vaultlight.Audio",
+    "rootNamespace": "Vaultlight.Audio",
+    "references": ["Vaultlight.AI"],
+    "autoReferenced": true
+}
