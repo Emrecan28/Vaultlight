@@ -104,6 +104,7 @@ namespace Vaultlight.UI
             UIKit.MakeButton(col, "Options", () => OpenSub(Page.Options));
             UIKit.MakeButton(col, "Controls", () => OpenSub(Page.Controls));
             UIKit.MakeButton(col, "Main Menu", () => SceneFlow.Restart(true));
+            UIKit.MakeButton(col, "Quit Game", SceneFlow.Quit); // G8: quit from inside the game
         }
 
         void BuildOptions()

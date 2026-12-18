@@ -18,6 +18,7 @@ public class MuseumSceneTests
     [UnitySetUp]
     public IEnumerator Load()
     {
+        Vaultlight.UI.SceneFlow.SkipMainMenuOnce = true; // the main menu pauses the game (timeScale 0)
         yield return EditorSceneManager.LoadSceneAsyncInPlayMode(Scene, new LoadSceneParameters(LoadSceneMode.Single));
         yield return null; yield return null;
     }
