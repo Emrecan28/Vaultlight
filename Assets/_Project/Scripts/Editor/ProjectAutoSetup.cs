@@ -39,7 +39,9 @@ namespace Vaultlight.AI.EditorTools
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             var active = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene();
             if (!string.IsNullOrEmpty(active.path)) return; // user already has a saved scene open
-            if (System.IO.File.Exists(TestScene))
+            if (System.IO.File.Exists(WindowsBuild.MainScene))
+                UnityEditor.SceneManagement.EditorSceneManager.OpenScene(WindowsBuild.MainScene);
+            else if (System.IO.File.Exists(TestScene))
                 UnityEditor.SceneManagement.EditorSceneManager.OpenScene(TestScene);
             else
                 GuardTestSceneBuilder.Build();
