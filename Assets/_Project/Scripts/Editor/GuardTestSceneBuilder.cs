@@ -211,7 +211,7 @@ namespace Vaultlight.AI.EditorTools
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            // Build Settings are owned by WindowsBuild (Museum.unity ships); the test scene is not added.
             Debug.Log($"[Vaultlight] Built {ScenePath}. Press Play.");
         }
 

@@ -27,6 +27,7 @@ namespace Vaultlight.AI.EditorTools
                 VersionControlSettings.mode = "Visible Meta Files";
             GuardTestSceneBuilder.EnsureLayer("Occluders");
             VaultlightLook.EnsurePipeline();
+            WindowsBuild.EnsureBuildScenes();
             OpenTestSceneIfEmpty();
         }
 
