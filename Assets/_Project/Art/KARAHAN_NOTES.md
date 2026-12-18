@@ -14,9 +14,9 @@ Everything below describes the work in `Scenes/Museum.unity` and `Art/`. It is w
 | Y6 Camera, tiles, plates | 4 camera props, 5 squeaky tiles, 3 pressure plates that make noise guards hear | `Art/Scripts/SqueakyTile.cs`, `PressurePlate.cs` | PlayMode test: both emit noise events |
 | Y7 Guards | Rigged guard character with idle, walk, run and look-around, driven by the NavMeshAgent speed and the guard state | `Art/Editor/GuardRigBuilder.cs`, `Art/Scripts/GuardAnimator.cs`, `Art/Animation/` | PlayMode test: animator runs, arms never in a T-pose |
 
-Tests for this work: `Art/Tests/PlayMode/MuseumSceneTests.cs` (12 tests, plus one on-demand screenshot test). Review screenshots: `Art/Previews/` (editor renders) and `Art/Previews/Play/` (the running game).
+Tests for this work: `Art/Tests/PlayMode/MuseumSceneTests.cs` (14 tests, plus one on-demand screenshot test). Review screenshots: `Art/Previews/` (editor renders) and `Art/Previews/Play/` (the running game).
 
-Checks run on 17 December 2026: all 20 PlayMode tests and all 217 EditMode tests pass; a Windows 64-bit player builds (99 MB, no errors) and starts and runs for 25 seconds without log errors.
+Checks run on 17 December 2026: all 22 PlayMode tests and all 217 EditMode tests pass; a Windows 64-bit player builds (99 MB, no errors) and starts and runs for 25 seconds without log errors.
 
 Problems the checks found and that were fixed: relics could not be stolen because they lacked the RelicVisual component the heist loop collects; a room switched off by hand would relight after a fuse-box outage; a switch could relight a dead room during an outage; guard boots floated 5 cm above the floor; lamp bulbs kept glowing during an outage; the loading dock had no lamp for its switch.
 

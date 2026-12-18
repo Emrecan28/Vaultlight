@@ -281,4 +281,45 @@ public class MuseumSceneTests
         yield return Shot("p5_power_outage");
         Assert.Pass();
     }
+
+    // TEAM_TASKS Y3 "Done when": the dark-room checks are visible in play (60 % in the default config; forced to 100 % here so the test is deterministic).
+    [UnityTest]
+    public IEnumerator Y3_GuardEnteringADarkRoomGoesToInvestigate()
+    {
+        var cfg = UnityEditor.AssetDatabase.LoadAssetAtPath<GuardConfig>("Assets/_Project/Config/GuardConfig_Default.asset");
+        float old = cfg.darkRoomCheckChance;
+        cfg.darkRoomCheckChance = 1f;
+        try
+        {
+            Assert.AreEqual(0.6f, old, 0.001f, "default dark-room check chance is the documented 60 %");
+            var sw = Object.FindObjectsByType<LightSwitch>(FindObjectsSortMode.None).First(x => x.name.Contains("Central"));
+            sw.Interact(null);                                   // Central Hall dark
+            var guard = Object.FindObjectsByType<GuardBrain>(FindObjectsSortMode.None).First(g => g.GuardName == "Tomas");
+            var agent = guard.GetComponent<NavMeshAgent>();
+            agent.Warp(new Vector3(-14f, 0, 3f));                // outside the hall
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreNotEqual(GuardStateId.Investigate, guard.StateId);
+            guard.ChangeState(GuardStateId.Patrol, force: true);
+            agent.Warp(new Vector3(0f, 0, 0f));                  // walks into the dark hall
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(GuardStateId.Investigate, guard.StateId, "the guard ignored a dark room");
+        }
+        finally { cfg.darkRoomCheckChance = old; }
+    }
+
+    // TEAM_TASKS Y4 "Done when": outage + repair works (a guard comes, repairs it, power returns by itself).
+    [UnityTest]
+    public IEnumerator Y4_PowerReturnsByItselfAfterAnOutage()
+    {
+        var fuse = Object.FindFirstObjectByType<FuseBox>();
+        var lamps = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Where(l => l.name == "Lamp").ToArray();
+        fuse.Interact(null);
+        yield return null;
+        Assert.IsTrue(lamps.All(l => !l.enabled));
+        Time.timeScale = 10f;
+        try { yield return new WaitForSecondsRealtime(6f); }     // 60 simulated seconds, longer than the 40 s maximum outage
+        finally { Time.timeScale = 1f; }
+        Assert.IsTrue(lamps.All(l => l.enabled), "power did not come back");
+        Assert.IsTrue(fuse.CanInteract, "the fuse box cannot be used again after the repair");
+    }
 }
