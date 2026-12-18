@@ -1,0 +1,9 @@
+{
+    "name": "Vaultlight.Level",
+    "rootNamespace": "Vaultlight.Level",
+    "references": [
+        "Vaultlight.AI",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}
