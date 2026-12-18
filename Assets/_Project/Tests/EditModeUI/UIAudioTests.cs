@@ -1,4 +1,4 @@
-// AI-assisted: Claude, 2026-12-17; reviewed by <member>
+// AI-assisted: Claude, 2026-12-17; reviewed by Muhammed Nebil Arslan
 // EditMode tests for the UI / audio rules (scoring, subtitles, guard widget, music layers, heartbeat).
 using System.Collections.Generic;
 using NUnit.Framework;

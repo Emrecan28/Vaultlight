@@ -4,7 +4,7 @@
 
 **A one-night museum heist where light is your enemy and every guard shows what it is thinking.**
 
-Isometric 3D stealth · Unity 6.3 LTS (URP) · AI-driven guards · Game Studio: AI in Game Development — Final Project
+**Team Pixel Forge** · Isometric 3D stealth · Unity 6.3 LTS (URP) · LLM night dispatcher · Game Studio: AI in Game Development, Final Project
 
 ![Vaultlight gameplay](docs/img/gameplay_noise.jpg)
 
@@ -23,7 +23,7 @@ The project is built around one question: **can stealth AI be both challenging a
 | **Genre** | Isometric stealth / heist |
 | **Engine** | Unity 6.3 LTS (6000.3.1f1), Universal Render Pipeline |
 | **Session** | 8–12 minutes, replayable (seeded relic layouts) |
-| **Team** | Emrecan Garip · Kartal Yavuz · Karahan Yüce · Muhammed Nebil Arslan |
+| **Team** | Pixel Forge: Emrecan Garip · Kartal Yavuz · Karahan Yüce · Muhammed Nebil Arslan |
 | **Course** | Game Studio: AI in Game Development, Final (25.12.2026) |
 
 ## Gameplay
@@ -73,7 +73,7 @@ The project is built around one question: **can stealth AI be both challenging a
 | **Alert Director** | Global heat that scales speed, view distance and forgetfulness. |
 | **Guard Director** | Coffee breaks, power outages and delayed relic checks so that no two nights are the same. |
 | **Procedural relics** | 3 of 6 pedestals, never two in one wing, reachability-checked, seeded, with a fixed backup layout. |
-| **LLM radio chatter** | Optional Claude Haiku lines (1.5 s timeout, 12-word cap, word filter, 20 calls per run) with written fallback lines. The game never waits for it. |
+| **LLM night dispatcher (AI mode)** | When you are spotted, Claude Haiku reads the situation and orders a free guard to search a room or block the exit. Validated, async, with a rule-based fallback. See below. |
 | **Utility AI layer** | Noise reactions scored (Investigate / Ignore / Radio a colleague) with response curves, fatigue and per-guard personality. |
 | **Guard memory** | Sighting hotspots that fade over time; hunch detours; false-alarm tracking. |
 | **Adaptive difficulty** | DDA scalar (0.85–1.15) nudged by catches, alerts and calm streaks; eased, clamped, fair. |
@@ -91,14 +91,42 @@ Full technical reference: **[docs/TECHNICAL.md](docs/TECHNICAL.md)** · Advanced
 | *Splinter Cell* (Clint Hocking's lighting talk) | Realistic lighting can hurt stealth readability → no ambient occlusion, dark wall caps, clear light pools | `VaultlightLook`, scene builder |
 | *Monaco*, *Invisible Inc.* | Short heist runs, scoring and rank for replay | `DemoHeistLoop` |
 
-## Getting Started
+## Run the Build (clean Windows PC)
 
-1. Install **Unity 6.3 LTS (6000.3.1f1)** from Unity Hub.
-2. Clone the repository and choose **Hub → Add → Add project from disk**.
-3. Open the project. `ProjectAutoSetup` configures URP, text serialization and the `Occluders` layer, then builds and opens the test scene.
-4. Press **Play**.
+1. Unzip `PixelForge_Final_Build.zip`.
+2. Optional, for the cloud AI: put `vaultlight_api_key.txt` (one line, an Anthropic API key) **next to `Vaultlight.exe`**. It is included only in the private Uzem upload.
+3. Run `Vaultlight.exe`. No Unity, no installs. Without the key file or internet the game plays to the end with the rule-based dispatcher.
 
-The scene can be rebuilt at any time from **Vaultlight → Build Guard Test Scene**.
+## The AI Feature: LLM Night Dispatcher
+
+| | |
+|---|---|
+| **What it does** | When a guard spots you or a camera fires, the dispatcher (a cloud LLM) gets the rooms, the free guards and where you were seen, and orders **one guard** to `search_room` or `guard_exit`. That guard really walks there, so the next minute of play changes. |
+| **Model** | Claude Haiku (`claude-haiku-5-5`), Anthropic Messages API (cloud) |
+| **Trigger** | Player spotted (chase start) or a security camera alarm; 15 s cooldown, 20 calls per run |
+| **Code decides** | Reply must be JSON with a known guard, an allowed action and a known room. The radio line is cut to 12 words and word-filtered. Anything else is rejected. |
+| **Fallback** | No key, no internet, a 4 s timeout or a rejected reply → rule-based plan (nearest guard searches; if relics are missing, guard the exit). The game never waits. |
+| **Waiting state** | The call is async; "DISPATCH thinking..." pulses on screen and the spotter radios in. |
+| **Key** | `vaultlight_api_key.txt` next to the .exe (or env var `ANTHROPIC_API_KEY`). Git-ignored; never in the repository. |
+| **Measured** | Latency, tokens and cost per call → `%USERPROFILE%/AppData/LocalLow/<company>/Vaultlight/vaultlight_ai_metrics.csv`; live in the F2 overlay |
+
+Code: `Scripts/AI/LLMDispatcher.cs`, `Scripts/AI/MuseumRooms.cs` · Tests: `Tests/EditMode/DispatcherTests.cs`.
+
+## Open the Project
+
+1. Install **Unity 6.3 LTS (6000.3.1f1)**.
+2. Clone and choose **Hub → Add → Add project from disk**. Main scene: `Assets/_Project/Scenes/Museum.unity`.
+3. Press **Play**. `GameSceneSetup` adds any missing runtime system (directors, dispatcher, game manager, UI) automatically.
+
+**Packages:** Universal RP 17.3, AI Navigation 2.0, Input System, uGUI, Test Framework.
+
+## Known Bugs
+
+| Issue | Workaround |
+|---|---|
+| The cloud dispatcher needs internet and a key; without them it always uses the fallback | Intended (A3) |
+| Point-light shadows are off for performance; only guard flashlights cast shadows | — |
+| Characters use simple primitive or blocky rigs; no facial animation | — |
 
 ## Quality
 

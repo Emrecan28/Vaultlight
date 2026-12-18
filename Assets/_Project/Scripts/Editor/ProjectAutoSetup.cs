@@ -1,4 +1,4 @@
-// AI-assisted: Claude, 2026-12-11; reviewed by <member>
+// AI-assisted: Claude, 2026-12-11; reviewed by Emrecan Garip
 using UnityEditor;
 using UnityEngine;
 

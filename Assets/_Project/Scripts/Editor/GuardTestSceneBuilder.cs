@@ -1,4 +1,4 @@
-// AI-assisted: Claude, 2026-12-11/13; reviewed by <member>
+// AI-assisted: Claude, 2026-12-11/13; reviewed by Emrecan Garip
 using System.Collections.Generic;
 using System.IO;
 using Unity.AI.Navigation;
@@ -144,7 +144,7 @@ namespace Vaultlight.AI.EditorTools
             directors.AddComponent<AIDebugOverlay>();
             var gd = directors.AddComponent<GuardDirector>();
             directors.AddComponent<NoiseRingFX>();
-            new GameObject("RadioChatter").AddComponent<RadioChatter>();
+            new GameObject("LLMDispatcher").AddComponent<LLMDispatcher>();
             new GameObject("GuardDebugHUD").AddComponent<GuardDebugHUD>();
             var staff = new GameObject("StaffRoom").transform;
             staff.position = new Vector3(-16, 0, -12);
@@ -199,7 +199,7 @@ namespace Vaultlight.AI.EditorTools
             var fb = new GameObject("StealthFeedback").AddComponent<StealthFeedback>();
             fb.Setup(player.GetComponent<GuardTarget>(), new[] { visor }, vol);
 
-            var loop = new GameObject("DemoHeistLoop").AddComponent<DemoHeistLoop>();
+            var loop = new GameObject("GameManager").AddComponent<HeistGameManager>();
             loop.playerStart = start;
             var exit = new GameObject("ExitZone").transform;
             exit.position = new Vector3(14, 0, 12.6f);

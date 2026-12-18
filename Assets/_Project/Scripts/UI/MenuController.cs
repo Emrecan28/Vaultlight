@@ -1,4 +1,4 @@
-// AI-assisted: Claude, 2026-12-17; reviewed by <member>
+// AI-assisted: Claude, 2026-12-17; reviewed by Muhammed Nebil Arslan
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -165,7 +165,9 @@ namespace Vaultlight.UI
             Body(col, "Muhammed Nebil Arslan · UI, Audio and QA Lead", 18, UIKit.Ink);
             Gap(col, 6f);
             Body(col, "Game Studio: AI in Game Development · 2026", 16);
-            Body(col, "Placeholder music and sound effects are synthesised in code. Third-party assets and their licences are listed in CREDITS.md.", 15, UIKit.InkFaint, 44f);
+            Body(col, "AI in the game: Claude Haiku (Anthropic API) as the night dispatcher; rule-based fallback when offline.", 15, UIKit.InkFaint, 44f);
+            Body(col, "AI tools used to build it: Claude (code, tests, docs, level tooling). Listed in the prompt log.", 15, UIKit.InkFaint, 44f);
+            Body(col, "Music, sound, textures and models are made in code or by the team. Unity packages: URP, AI Navigation, Input System, uGUI (Unity Companion License). Full list: CREDITS.md.", 15, UIKit.InkFaint, 44f);
             _creditsFirst = UIKit.MakeButton(col, "Back", Back);
         }
 

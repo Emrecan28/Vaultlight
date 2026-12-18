@@ -1,4 +1,4 @@
-// AI-assisted: Claude, 2026-12-13; reviewed by <member>
+// AI-assisted: Claude, 2026-12-13; reviewed by Emrecan Garip
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -10,18 +10,23 @@ using Vaultlight.UI;
 namespace Vaultlight.AI.DebugTools
 {
     /// <summary>
-    /// TEMPORARY full run for the test scene until Kartal's GameManager lands (K6/K7):
+    /// Run rules (GameManager): relics, catches, dawn timer, escape and score, read by the UI through IRunInfo.
     /// steal relics by touching them, get caught → back to start, escape through the loading dock with
     /// at least one relic → rank screen (FINAL_DESIGN §7 scoring). Includes the in-game HUD.
     /// Implements IRunInfo so the final UI (Vaultlight.UI) can show it; when a VaultlightUI is in the scene
     /// the old OnGUI HUD below is skipped.
     /// </summary>
-    public class DemoHeistLoop : MonoBehaviour, IRunInfo
+    public class HeistGameManager : MonoBehaviour, IRunInfo
     {
         public Transform playerStart;
         public Transform exitZone;
         public Vector3 exitSize = new Vector3(4f, 3f, 3f);
         public float pickupRadius = 1.2f;
+        [Tooltip("Catches allowed before the run is lost (GDD: 3)")]
+        public int maxCatches = 3;
+        [Tooltip("Dawn: the run is lost when the night ends (seconds, 0 = no limit)")]
+        public float dawnSeconds = 600f;
+        bool _failed;
 
         GuardTarget _player;
         CharacterController _cc;
@@ -73,7 +78,8 @@ namespace Vaultlight.AI.DebugTools
         void OnCaught(GuardBrain g)
         {
             _catches++;
-            Toast($"Caught by {g.GuardName}. Back to the staff room.");
+            if (maxCatches > 0 && _catches >= maxCatches) { Toast($"Caught by {g.GuardName}. The heist is over."); Fail(); return; }
+            Toast($"Caught by {g.GuardName}. Back to the staff room ({maxCatches - _catches} left).");
             if (_player == null || playerStart == null) return;
             if (_cc) _cc.enabled = false;
             _player.transform.position = playerStart.position + Vector3.up;
@@ -95,6 +101,7 @@ namespace Vaultlight.AI.DebugTools
                 return;
             }
             _time += Time.deltaTime;
+            if (dawnSeconds > 0f && _time >= dawnSeconds) { Toast("Dawn. The day shift arrives."); Fail(); return; }
             if (_player == null) return;
 
             foreach (var r in FindObjectsByType<RelicVisual>(FindObjectsSortMode.None))
@@ -124,6 +131,12 @@ namespace Vaultlight.AI.DebugTools
         }
 
         static string Rank(int s) => s >= 4500 ? "S" : s >= 3500 ? "A" : s >= 2500 ? "B" : "C";
+
+        void Fail()
+        {
+            _failed = true;
+            Finish();
+        }
 
         void Finish()
         {
@@ -157,10 +170,10 @@ namespace Vaultlight.AI.DebugTools
         public int Coins => _mover != null ? _mover.Coins : -1;
         public int Emps => _mover != null ? _mover.Emps : -1;
         public int Catches => _catches;
-        public int MaxCatches => 0; // the demo has no catch limit
+        public int MaxCatches => maxCatches;
         public int Alerts => _alerts;
         public float Elapsed => _time;
-        public float TimeLeft => -1f; // no dawn timer in the demo
+        public float TimeLeft => dawnSeconds > 0f ? Mathf.Max(0f, dawnSeconds - _time) : -1f;
         public int Seed
         {
             get
@@ -169,7 +182,7 @@ namespace Vaultlight.AI.DebugTools
                 return _spawner != null ? _spawner.LastSeed : 0;
             }
         }
-        public RunPhase Phase => _finished ? RunPhase.Escaped : RunPhase.Playing;
+        public RunPhase Phase => _failed ? RunPhase.Failed : _finished ? RunPhase.Escaped : RunPhase.Playing;
         int IRunInfo.Score => ScoreRules.Compute(_relics, _alerts, _catches, _time, Gadgets);
         string IRunInfo.Rank => ScoreRules.Rank(ScoreRules.Compute(_relics, _alerts, _catches, _time, Gadgets));
         public IReadOnlyList<ScoreLine> ScoreBreakdown

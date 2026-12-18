@@ -1,4 +1,4 @@
-// AI-assisted: Claude, 2026-12-13; reviewed by <member>
+// AI-assisted: Claude, 2026-12-13; reviewed by Emrecan Garip
 using System.Collections.Generic;
 using UnityEngine;
 using Vaultlight.AI;

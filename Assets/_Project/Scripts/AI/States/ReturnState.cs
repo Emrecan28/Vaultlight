@@ -1,4 +1,4 @@
-// AI-assisted: Claude, 2026-12-10; reviewed by <member>
+// AI-assisted: Claude, 2026-12-10; reviewed by Emrecan Garip
 namespace Vaultlight.AI
 {
     /// <summary>Walk back to the nearest waypoint, then Patrol slightly faster for 30 s (stays alert).</summary>

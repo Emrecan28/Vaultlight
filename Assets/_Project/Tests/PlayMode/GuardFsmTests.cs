@@ -1,4 +1,4 @@
-// AI-assisted: Claude, 2026-12-10; reviewed by <member>
+// AI-assisted: Claude, 2026-12-10; reviewed by Emrecan Garip
 // PlayMode tests for FSM transitions (AI Tool Plan: "a test is only kept if it fails when we break the code").
 using System.Collections;
 using NUnit.Framework;

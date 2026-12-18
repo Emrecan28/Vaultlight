@@ -18,3 +18,7 @@ Assets/_Project/Scenes/Test_Emrecan.unity
 Assets/_Project/Scenes/Test_Emrecan.unity.meta
 
 # Art/ (and Art/Generated: materials/textures that Museum.unity and the prefabs reference) is committed on purpose.
+
+# AI key (never commit)
+vaultlight_api_key.txt
+/Builds/
