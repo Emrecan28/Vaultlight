@@ -162,7 +162,7 @@ namespace Vaultlight.AI.DebugTools
             GUI.Label(new Rect(r.x + 14, r.y + 8, w - 28, 30), "THE MORNING LANTERN", _mast);
             GUI.Label(new Rect(r.x + 14, r.y + 44, w - 28, h * 0.42f), _headline, _paperHead);
             GUI.Label(new Rect(r.x + 14, r.y + 44 + h * 0.42f, w - 28, h * 0.3f), _sub, _paperSub);
-            GUI.Label(new Rect(r.x + 14, r.yMax - 22, w - 28, 18), _paperFromModel ? "written live by Claude Haiku" : "edition printed from the archive", _paperFoot);
+            GUI.Label(new Rect(r.x + 14, r.yMax - 22, w - 28, 18), _paperFromModel ? "written live by the AI model" : "edition printed from the archive", _paperFoot);
             GUI.matrix = m; GUI.color = Color.white;
         }
 

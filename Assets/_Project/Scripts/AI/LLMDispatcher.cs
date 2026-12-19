@@ -46,6 +46,11 @@ namespace Vaultlight.AI
 
         [SerializeField] bool _useModel = true;
         [SerializeField] string _model = "claude-haiku-5-5";
+        [Tooltip("Used when the key file holds a Google AI Studio key (free tier) instead of an Anthropic key.")]
+        [SerializeField] string _geminiModel = "gemini-3.8-flash";
+        /// <summary>Anthropic keys start with sk-ant; anything else is treated as a Gemini (Google AI Studio) key.</summary>
+        public bool UsesGemini => HasKey && !_apiKey.StartsWith("sk-ant");
+        public string ModelName => UsesGemini ? _geminiModel : _model;
         [SerializeField] float _timeoutSeconds = 4f;
         [SerializeField] float _cooldownSeconds = 15f;
         [SerializeField] int _maxCallsPerRun = 20;
@@ -177,15 +182,19 @@ namespace Vaultlight.AI
 
         IEnumerator Call(string prompt, Action<string, float, int, int> done, int maxTokens = 120)
         {
-            string body = "{\"model\":\"" + _model + "\",\"max_tokens\":" + maxTokens + ",\"messages\":[{\"role\":\"user\",\"content\":\"" + Escape(prompt) + "\"}]}";
+            bool gemini = UsesGemini;
+            string url = gemini ? $"https://generativelanguage.googleapis.com/v1beta/models/{_geminiModel}:generateContent" : Endpoint;
+            string body = gemini
+                ? "{\"contents\":[{\"parts\":[{\"text\":\"" + Escape(prompt) + "\"}]}],\"generationConfig\":{\"maxOutputTokens\":" + (maxTokens * 8) + "}}" // headroom: Flash may spend tokens on thinking
+                : "{\"model\":\"" + _model + "\",\"max_tokens\":" + maxTokens + ",\"messages\":[{\"role\":\"user\",\"content\":\"" + Escape(prompt) + "\"}]}";
             var sw = Stopwatch.StartNew();
-            using (var req = new UnityWebRequest(Endpoint, UnityWebRequest.kHttpVerbPOST))
+            using (var req = new UnityWebRequest(url, UnityWebRequest.kHttpVerbPOST))
             {
                 req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
                 req.downloadHandler = new DownloadHandlerBuffer();
                 req.SetRequestHeader("content-type", "application/json");
-                req.SetRequestHeader("x-api-key", _apiKey);
-                req.SetRequestHeader("anthropic-version", "2023-06-01");
+                if (gemini) req.SetRequestHeader("x-goog-api-key", _apiKey);
+                else { req.SetRequestHeader("x-api-key", _apiKey); req.SetRequestHeader("anthropic-version", "2023-06-01"); }
                 var op = req.SendWebRequest();
                 while (!op.isDone)
                 {
@@ -198,10 +207,25 @@ namespace Vaultlight.AI
                     Debug.LogWarning($"[Dispatch] LLM call failed ({req.responseCode}); fallback.");
                     done(null, ms, 0, 0); yield break;
                 }
-                Response resp = null;
-                try { resp = JsonUtility.FromJson<Response>(req.downloadHandler.text); } catch { }
-                string text = resp?.content != null && resp.content.Length > 0 ? resp.content[0].text : null;
-                done(text, ms, resp?.usage?.input_tokens ?? 0, resp?.usage?.output_tokens ?? 0);
+                string text = null; int inTok = 0, outTok = 0;
+                try
+                {
+                    if (gemini)
+                    {
+                        var g = JsonUtility.FromJson<GeminiResponse>(req.downloadHandler.text);
+                        if (g?.candidates != null && g.candidates.Length > 0 && g.candidates[0].content?.parts != null && g.candidates[0].content.parts.Length > 0)
+                            text = g.candidates[0].content.parts[0].text;
+                        inTok = g?.usageMetadata?.promptTokenCount ?? 0; outTok = g?.usageMetadata?.candidatesTokenCount ?? 0;
+                    }
+                    else
+                    {
+                        var r = JsonUtility.FromJson<Response>(req.downloadHandler.text);
+                        text = r?.content != null && r.content.Length > 0 ? r.content[0].text : null;
+                        inTok = r?.usage?.input_tokens ?? 0; outTok = r?.usage?.output_tokens ?? 0;
+                    }
+                }
+                catch { }
+                done(text, ms, inTok, outTok);
             }
         }
 
@@ -291,6 +315,7 @@ namespace Vaultlight.AI
         static string LoadKey()
         {
             string env = Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY");
+            if (string.IsNullOrEmpty(env)) env = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
             if (!string.IsNullOrEmpty(env)) return env.Trim();
             // Build: <Game>_Data/.. is the folder that holds the .exe. Editor: the project root.
             string path = Path.Combine(Application.dataPath, "..", KeyFileName);
@@ -307,7 +332,7 @@ namespace Vaultlight.AI
                 using (var w = new StreamWriter(_csvPath, true))
                 {
                     if (header) w.WriteLine("time_utc,model,latency_ms,input_tokens,output_tokens,result");
-                    w.WriteLine($"{DateTime.UtcNow:o},{_model},{ms:0},{inTok},{outTok},{result.Replace(',', ';')}");
+                    w.WriteLine($"{DateTime.UtcNow:o},{ModelName},{ms:0},{inTok},{outTok},{result.Replace(',', ';')}");
                 }
             }
             catch { /* metrics must never break play */ }
@@ -327,6 +352,11 @@ namespace Vaultlight.AI
         [Serializable] class Response { public Block[] content; public Usage usage; }
         [Serializable] class Block { public string type; public string text; }
         [Serializable] class Usage { public int input_tokens; public int output_tokens; }
+        [Serializable] class GeminiResponse { public GCandidate[] candidates; public GUsage usageMetadata; }
+        [Serializable] class GCandidate { public GContent content; }
+        [Serializable] class GContent { public GPart[] parts; }
+        [Serializable] class GPart { public string text; }
+        [Serializable] class GUsage { public int promptTokenCount; public int candidatesTokenCount; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Instance = null; ThinkingChanged = null; PlanApplied = null; }

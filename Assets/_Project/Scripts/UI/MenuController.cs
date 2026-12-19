@@ -165,7 +165,7 @@ namespace Vaultlight.UI
             Body(col, "Muhammed Nebil Arslan · UI, Audio and QA Lead", 18, UIKit.Ink);
             Gap(col, 6f);
             Body(col, "Game Studio: AI in Game Development · 2026", 16);
-            Body(col, "AI in the game: Claude Haiku (Anthropic API) as the night dispatcher and the morning-paper headlines; rule-based fallback when offline.", 15, UIKit.InkFaint, 44f);
+            Body(col, "AI in the game: Claude Haiku (Anthropic API) or Gemini Flash (Google AI Studio free tier) as the night dispatcher and the morning-paper headlines; rule-based fallback when offline.", 15, UIKit.InkFaint, 44f);
             Body(col, "AI tools used to build it: Claude (code, tests, docs, level tooling). Listed in the prompt log.", 15, UIKit.InkFaint, 44f);
             Body(col, "Music, sound, textures and models are made in code or by the team. Unity packages: URP, AI Navigation, Input System, uGUI (Unity Companion License). Full list: CREDITS.md.", 15, UIKit.InkFaint, 44f);
             _creditsFirst = UIKit.MakeButton(col, "Back", Back);

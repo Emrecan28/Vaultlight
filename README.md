@@ -99,6 +99,8 @@ Full technical reference: **[docs/TECHNICAL.md](docs/TECHNICAL.md)** · Advanced
 
 ## The AI Feature: LLM Night Dispatcher
 
+**Key setup.** Put a key in `vaultlight_api_key.txt` next to `Vaultlight.exe`: a free Google AI Studio key (https://aistudio.google.com/apikey, uses Gemini Flash) or an Anthropic key (`sk-ant-…`, uses Claude Haiku). The game picks the provider from the key. With no key it runs the rule-based fallback.
+
 | | |
 |---|---|
 | **What it does** | When a guard spots you or a camera fires, the dispatcher (a cloud LLM) gets the rooms, the free guards and where you were seen, and orders **one guard** to `search_room` or `guard_exit`. That guard really walks there, so the next minute of play changes. |
