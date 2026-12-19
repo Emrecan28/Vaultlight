@@ -31,6 +31,7 @@ namespace Vaultlight.AI.DebugTools
         GuardTarget _player;
         CharacterController _cc;
         DebugPlayerMover _mover;
+        Vaultlight.Player.PlayerGadgets _gadgets;
         StealthFeedback _stealth;
         int _relics, _total = 3, _alerts, _catches;
         float _time, _toastTime;
@@ -51,6 +52,7 @@ namespace Vaultlight.AI.DebugTools
             {
                 _cc = _player.GetComponent<CharacterController>();
                 _mover = _player.GetComponent<DebugPlayerMover>();
+                _gadgets = _player.GetComponent<Vaultlight.Player.PlayerGadgets>();
             }
             _stealth = FindAnyObjectByType<StealthFeedback>();
             _toastTime = Time.time + 4f;
@@ -153,7 +155,7 @@ namespace Vaultlight.AI.DebugTools
         {
             int s = _relics * 1000 + (_alerts == 0 ? 1500 : 0) + Mathf.Max(0, (int)(600 - _time)) * 5
                     - _alerts * 200 - _catches * 500;
-            if (_mover != null) s += (_mover.Coins + _mover.Emps) * 100;
+            s += Gadgets * 100;
             return Mathf.Max(0, s);
         }
 
@@ -190,12 +192,12 @@ namespace Vaultlight.AI.DebugTools
 
         readonly List<ScoreLine> _breakdown = new List<ScoreLine>();
         RelicSpawner _spawner;
-        int Gadgets => _mover != null ? _mover.Coins + _mover.Emps : 0;
+        int Gadgets => Mathf.Max(0, Coins) + Mathf.Max(0, Emps);
 
         public int RelicsCollected => _relics;
         public int RelicsTotal => _total;
-        public int Coins => _mover != null ? _mover.Coins : -1;
-        public int Emps => _mover != null ? _mover.Emps : -1;
+        public int Coins => _gadgets != null ? _gadgets.Coins : _mover != null ? _mover.Coins : -1;
+        public int Emps => _gadgets != null ? _gadgets.Emps : _mover != null ? _mover.Emps : -1;
         public int Catches => _catches;
         public int MaxCatches => maxCatches;
         public int Alerts => _alerts;
@@ -227,7 +229,7 @@ namespace Vaultlight.AI.DebugTools
             GUILayout.BeginArea(new Rect(16, 16, 330, 96), _box);
             GUILayout.Label(_relics < RelicsRequired ? $"NIGHT {_night}  ·  Steal relics ({_relics}/{RelicsRequired})" : $"NIGHT {_night}  ·  Escape via the loading dock", _h2);
             int m = (int)_time / 60, s = (int)_time % 60;
-            string coins = _mover != null ? $"   Coins {_mover.Coins}   EMP {_mover.Emps}" : "";
+            string coins = Coins >= 0 ? $"   Coins {Coins}   EMP {Emps}" : "";
             GUILayout.Label($"<b>Relics {_relics}/{_total}</b>   {m:00}:{s:00}{coins}", _body);
             string vis = _stealth != null && _stealth.IsHidden ? "<color=#7fa6ff>HIDDEN</color>" : "<color=#ffd27a>VISIBLE</color>";
             GUILayout.Label($"{vis}   Alerts {_alerts}   Caught {_catches}", _body);
