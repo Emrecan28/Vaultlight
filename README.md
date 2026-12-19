@@ -120,6 +120,18 @@ Code: `Scripts/AI/LLMDispatcher.cs`, `Scripts/AI/MuseumRooms.cs` · Tests: `Test
 
 **Packages:** Universal RP 17.3, AI Navigation 2.0, Input System, uGUI, Test Framework.
 
+## Highlights (final build)
+
+| Feature | What you see |
+|---|---|
+| **3-night campaign** | Each night guards are faster and see farther, dawn comes earlier, you get one fewer catch and need one more relic |
+| **LLM night dispatcher** | Claude Haiku sends a guard to a room or the exit when you are spotted; validated in code, rule-based fallback |
+| **LLM morning newspaper** | The end screen shows tomorrow's front page, written live about your run (relics, alarms, catches, time); template headlines without a key |
+| **Caught cam** | Slow motion, camera close-up, shake and a red flash naming the guard who caught you |
+| **Heist replay map** | Your path through the museum and every alarm, drawn on the end screen |
+| **Cinematic main menu** | Searchlight sweeps, drifting dust, flickering neon title, animated menu entries |
+| **Real player kit** | Sneak, run, coin throw, EMP, lockers to hide in, lockpicking minigame (Kartal) |
+
 ## Known Bugs
 
 | Issue | Workaround |

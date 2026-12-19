@@ -6,7 +6,7 @@
 
 | Model | Provider | Use | Licence / terms |
 |---|---|---|---|
-| Claude Haiku (`claude-haiku-5-5`) | Anthropic API (cloud) | Night dispatcher: orders a guard to a room after the player is spotted | Anthropic commercial terms; paid per token; key not shipped in the repository |
+| Claude Haiku (`claude-haiku-5-5`) | Anthropic API (cloud) | Night dispatcher (orders a guard to a room after the player is spotted) and morning-newspaper headline on the end screen | Anthropic commercial terms; paid per token; key not shipped in the repository |
 
 ## AI tools used during development
 
