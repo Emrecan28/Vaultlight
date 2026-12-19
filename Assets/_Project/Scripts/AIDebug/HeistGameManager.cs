@@ -58,6 +58,9 @@ namespace Vaultlight.AI.DebugTools
             _toastTime = Time.time + 4f;
             ApplyNight(Vaultlight.UI.SceneFlow.Night);
             if (GetComponent<HeistCinematics>() == null) gameObject.AddComponent<HeistCinematics>();
+#if UNITY_EDITOR
+            if (GetComponent<TrailerCapture>() == null) gameObject.AddComponent<TrailerCapture>(); // F9: record trailer frames
+#endif
         }
 
         /// <summary>Campaign scaling: each night is faster, sharper-eyed, shorter and needs more relics.</summary>
