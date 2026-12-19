@@ -1,11 +1,9 @@
 {
-    "name": "Vaultlight.Gameplay.Tests.PlayMode",
+    "name": "Vaultlight.Player.Tests.PlayMode",
     "references": [
-        "Vaultlight.Core",
         "Vaultlight.Player",
         "Vaultlight.AI",
         "Vaultlight.Presentation",
-        "Vaultlight.AI.Debug",
         "Unity.AI.Navigation",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",

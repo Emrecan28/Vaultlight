@@ -1,7 +1,6 @@
 {
-    "name": "Vaultlight.Gameplay.Tests.EditMode",
+    "name": "Vaultlight.Player.Tests.EditMode",
     "references": [
-        "Vaultlight.Core",
         "Vaultlight.Player",
         "Vaultlight.AI",
         "UnityEngine.TestRunner",

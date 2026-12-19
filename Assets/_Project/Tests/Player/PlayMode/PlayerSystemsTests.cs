@@ -1,19 +1,20 @@
-// AI-assisted: Claude (Claude Code), 2026-12-16; reviewed by Kartal Yavuz
-// PlayMode tests for K1-K8. Each test builds a tiny world (floor + NavMesh) and drives the real player
-// through PlayerInputReader.Bot, so movement, noise, gadgets, hiding, relics and the GameManager run for real.
+// AI-assisted: Claude (Claude Code), 2026-12-16 / 2026-12-19; reviewed by Kartal Yavuz
+// PlayMode tests for the player systems. Each test builds a tiny world (floor + NavMesh) and drives the real
+// player through PlayerInputReader.Bot, so movement, noise, gadgets, hiding, carry and lockpicking run for real.
 using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using Unity.AI.Navigation;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Vaultlight.AI;
-using Vaultlight.Core;
 using Vaultlight.Player;
 using Vaultlight.Presentation;
 
-public class PlayerAndRunTests
+public class PlayerSystemsTests
 {
+    static int s_sceneCount;
     GameObject _world;
     PlayerConfig _cfg;
     readonly List<NoiseEvent> _noises = new List<NoiseEvent>();
@@ -23,6 +24,15 @@ public class PlayerAndRunTests
     public IEnumerator SetUp()
     {
         Time.timeScale = 1f;
+        // Start from an empty scene. Other fixtures (e.g. MuseumSceneTests) load Museum.unity and leave it
+        // loaded; its lamps, moon and squeaky tiles would change these numbers (debug.md #6).
+        var fresh = SceneManager.CreateScene("PlayerTests_" + (++s_sceneCount));
+        SceneManager.SetActiveScene(fresh);
+        for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
+        {
+            var sc = SceneManager.GetSceneAt(i);
+            if (sc != fresh && sc.isLoaded) yield return SceneManager.UnloadSceneAsync(sc);
+        }
         _world = new GameObject("TestWorld");
         var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
         floor.name = "Floor";
@@ -80,17 +90,6 @@ public class PlayerAndRunTests
         go.SetActive(true);
         go.GetComponent<PlayerInputReader>().Bot = new PlayerInputReader.BotInput();
         return pc;
-    }
-
-    GameManager SpawnGameManager(Transform start, RunConfig rc = null)
-    {
-        var go = Track(new GameObject("GameSystems"));
-        go.SetActive(false);
-        var gm = go.AddComponent<GameManager>();
-        if (rc == null) rc = Track(ScriptableObject.CreateInstance<RunConfig>());
-        gm.Setup(rc, start, null, null, null, fallbackUI: false, askDifficulty: false);
-        go.SetActive(true);
-        return gm;
     }
 
     static PlayerInputReader.BotInput Bot(PlayerController pc) => pc.Input.Bot;
@@ -302,9 +301,13 @@ public class PlayerAndRunTests
         yield return null;
         Assert.IsTrue(target.IsHidden); Assert.IsTrue(pc.IsHiding); Assert.IsTrue(spot.Occupied);
 
+        _noises.Clear();
         Bot(pc).interact = true; yield return new WaitForSeconds(0.4f); Bot(pc).interact = false; yield return null;
         Assert.IsFalse(target.IsHidden, "press again = leave");
         Assert.IsFalse(pc.IsHiding);
+        yield return new WaitForSeconds(0.6f);
+        Assert.IsEmpty(_noises.FindAll(n => n.Source == pc.gameObject), "stepping out of the locker is silent");
+        Assert.IsTrue(pc.IsGrounded);
 
         Bot(pc).interact = true; yield return new WaitForSeconds(0.8f); Bot(pc).interact = false; yield return null;
         Assert.IsTrue(target.IsHidden);
@@ -313,201 +316,149 @@ public class PlayerAndRunTests
         Assert.IsFalse(spot.Occupied);
     }
 
-    // ---------------- K6 + K7 run ----------------
+    // ---------------- teleports by other scripts (HeistGameManager) ----------------
 
-    RelicPickup SpawnRelic(Vector3 pos, int index)
+    static void MoveLikeHeistGameManager(PlayerController pc, Vector3 feet)
     {
-        var go = Track(RelicVisual.Build(index, pos));
-        return RelicPickup.EnsureOn(go, index);
+        var cc = pc.GetComponent<CharacterController>();
+        cc.enabled = false;
+        pc.transform.position = feet + Vector3.up;   // HeistGameManager: playerStart + 1 m
+        cc.enabled = true;
     }
 
     [UnityTest]
-    public IEnumerator K6_K7_StealRelic_Escape_RankScreen()
+    public IEnumerator ExternalTeleport_NoLandingNoise_LeavesHidingSpot()
     {
-        var start = Track(new GameObject("Start")).transform;
-        var pc = SpawnPlayer(Vector3.zero);
-        var gm = SpawnGameManager(start);
-        var exit = Track(new GameObject("Exit")).AddComponent<ExitZone>();
-        exit.transform.position = new Vector3(0, 0, 8);
-        exit.Setup(new Vector3(3, 3, 2), false);
-        var relic = SpawnRelic(new Vector3(0, 1.35f, 1.2f), 0);
-        int ended = 0; GameEvents.RunEnded += _ => ended++;
-        yield return null;
-        Assert.AreEqual(RunState.Playing, gm.State);
-        int coins = pc.GetComponent<PlayerGadgets>().Coins;
+        var pc = SpawnPlayer(new Vector3(0, 0, 1.5f));
+        var target = pc.GetComponent<GuardTarget>();
+        var spotGo = Track(new GameObject("Locker"));
+        spotGo.transform.SetPositionAndRotation(new Vector3(0, 1, 3), Quaternion.Euler(0, 180, 0));
+        var spot = spotGo.AddComponent<HidingSpot>();
+        spot.Setup("locker", new Vector3(0, 0, 1f), Vector3.zero);
+        yield return new WaitForSeconds(0.2f);
+        Bot(pc).interact = true; yield return new WaitForSeconds(0.8f); Bot(pc).interact = false; yield return null;
+        Assert.IsTrue(pc.IsHiding);
 
-        Bot(pc).interact = true;
-        yield return new WaitForSeconds(1.3f);
-        Bot(pc).interact = false;
-        yield return null;
-        Assert.AreEqual(1, gm.Relics);
-        Assert.IsTrue(relic == null || relic.Taken);
-        Assert.IsTrue(_noises.Exists(n => n.Type == NoiseType.Pickup && n.Radius == 2f), "pick-up noise 2 m");
-        Assert.AreEqual(coins + 1, pc.GetComponent<PlayerGadgets>().Coins, "+1 coin per relic");
-        Assert.AreEqual(1, pc.GetComponent<PlayerCarry>().Carried.Count, "relic carried");
-
-        Bot(pc).move = Vector2.up;
-        for (float t = 0; t < 5f && gm.State == RunState.Playing; t += Time.unscaledDeltaTime) yield return null;
-        Assert.AreEqual(RunState.Won, gm.State);
-        Assert.AreEqual(1, ended);
-        Assert.IsTrue(gm.LastResult.escaped);
-        Assert.AreEqual(1, gm.LastResult.relics);
-        Assert.AreNotEqual("-", gm.LastResult.rank);
-        Assert.Greater(gm.LastResult.score, 0);
-    }
-
-    [UnityTest]
-    public IEnumerator K7_ExitClosedWithoutRelic()
-    {
-        var start = Track(new GameObject("Start")).transform;
-        var pc = SpawnPlayer(Vector3.zero);
-        var gm = SpawnGameManager(start);
-        var exit = Track(new GameObject("Exit")).AddComponent<ExitZone>();
-        exit.transform.position = new Vector3(0, 0, 3);
-        exit.Setup(new Vector3(3, 3, 2), false);
-        yield return null;
-        Bot(pc).move = Vector2.up;
-        yield return new WaitForSeconds(1.5f);
-        Assert.AreEqual(RunState.Playing, gm.State, "no relic = no escape");
-    }
-
-    [UnityTest]
-    public IEnumerator K7_Caught_Checkpoint_ThenThirdCatchEndsRun()
-    {
-        var start = Track(new GameObject("Start")).transform;
-        start.position = new Vector3(-5, 0, -5);
-        var pc = SpawnPlayer(Vector3.zero);
-        var gm = SpawnGameManager(start);
-        yield return null;
-        // relic taken at (3, 0, 3): checkpoint moves there
-        pc.TeleportTo(new Vector3(3, 1, 3));
-        GameEvents.RaiseRelicCollected(new RelicInfo("Test", 1000, 0, Vector3.zero));
-        pc.TeleportTo(new Vector3(10, 1, 10));
-        yield return null;
-
-        gm.NotifyCaught("Ilse");
-        yield return null;
-        Assert.AreEqual(1, gm.Catches);
-        Assert.Less(Vector3.Distance(new Vector3(pc.transform.position.x, 0, pc.transform.position.z), new Vector3(3, 0, 3)), 0.5f, "back to the last relic pick-up");
-        Assert.IsFalse(pc.ControlsEnabled, "short freeze after a catch");
-        yield return new WaitForSeconds(1.2f);
-        Assert.IsTrue(pc.ControlsEnabled);
-
-        gm.NotifyCaught("Tomas");
-        Assert.AreEqual(RunState.Playing, gm.State);
-        gm.NotifyCaught("Brann");
-        Assert.AreEqual(RunState.Lost, gm.State);
-        Assert.AreEqual(3, gm.LastResult.catches);
-        Assert.IsFalse(gm.LastResult.escaped);
-    }
-
-    [UnityTest]
-    public IEnumerator K7_Lockdown_SealsMainExit_DockStaysOpen()
-    {
-        var start = Track(new GameObject("Start")).transform;
-        SpawnPlayer(Vector3.zero);
-        var gm = SpawnGameManager(start);
-        var main = Track(new GameObject("Main")).AddComponent<ExitZone>();
-        main.transform.position = new Vector3(0, 0, 20); main.Setup(new Vector3(3, 3, 2), true);
-        var dock = Track(new GameObject("Dock")).AddComponent<ExitZone>();
-        dock.transform.position = new Vector3(20, 0, 0); dock.Setup(new Vector3(3, 3, 2), false);
-        yield return null;
-        GameEvents.RaiseRelicCollected(new RelicInfo("Test", 1000, 0, Vector3.zero));
-
-        gm.OnHeatChanged(AlertLevel.Alarmed, AlertLevel.Lockdown);
-        Assert.IsTrue(main.Locked); Assert.IsFalse(dock.Locked);
-        Assert.AreEqual(20f, main.LockedFor, 0.1f);
-        Assert.IsFalse(gm.TryExit(main), "main exit sealed");
-        Assert.AreEqual(RunState.Playing, gm.State);
-        Assert.IsTrue(gm.TryExit(dock), "loading dock open");
-        Assert.AreEqual(RunState.Won, gm.State);
-    }
-
-    [UnityTest]
-    public IEnumerator K7_Restart_ResetsRun_AndPauseStopsTime()
-    {
-        var start = Track(new GameObject("Start")).transform;
-        var pc = SpawnPlayer(Vector3.zero);
-        var gm = SpawnGameManager(start);
-        yield return null;
-        GameEvents.RaiseRelicCollected(new RelicInfo("Test", 1000, 0, Vector3.zero));
-        gm.NotifyCaught("Ilse");
-        gm.Pause();
-        Assert.AreEqual(RunState.Paused, gm.State); Assert.AreEqual(0f, Time.timeScale);
-        gm.Resume();
-        Assert.AreEqual(RunState.Playing, gm.State); Assert.AreEqual(1f, Time.timeScale);
-        gm.EndRun(false, "Test");
-        gm.RestartRun();
-        yield return null;
-        Assert.AreEqual(RunState.Playing, gm.State);
-        Assert.AreEqual(0, gm.Relics); Assert.AreEqual(0, gm.Catches);
-        Assert.AreEqual(0, pc.GetComponent<PlayerCarry>().Carried.Count);
-        Assert.Less(gm.Elapsed, 0.5f);
-    }
-
-    [UnityTest]
-    public IEnumerator K7_DawnTimer_DawnPhaseThenRunLost()
-    {
-        var start = Track(new GameObject("Start")).transform;
-        SpawnPlayer(Vector3.zero);
-        var rc = Track(ScriptableObject.CreateInstance<RunConfig>());
-        rc.runSeconds = 1.5f; rc.dawnWarningSeconds = 1f;
-        var gm = SpawnGameManager(start, rc);
-        bool dawn = false; GameEvents.DawnStarted += () => dawn = true;
+        _noises.Clear();
+        MoveLikeHeistGameManager(pc, new Vector3(-12, 0, -10));
         yield return new WaitForSeconds(0.8f);
-        Assert.IsTrue(dawn, "dawn phase starts in the last part of the night");
-        Assert.Greater(DawnTimer.PlayerLightBonus, 0f, "shadows shrink");
-        yield return Seconds(1.0f);   // unscaled: the rank screen sets timeScale to 0
-        Assert.AreEqual(RunState.Lost, gm.State);
-        Assert.AreEqual("Dawn broke", gm.LastResult.reason);
+        Assert.IsFalse(pc.IsHiding, "a catch teleport takes the player out of the locker");
+        Assert.IsFalse(spot.Occupied);
+        Assert.IsFalse(target.IsHidden);
+        Assert.IsEmpty(_noises.FindAll(n => n.Source == pc.gameObject), "no landing noise after a catch teleport");
+        Assert.AreEqual(1f, pc.transform.position.y, 0.15f, "standing on the floor");
+        Assert.Less(Vector3.Distance(new Vector3(-12, 1, -10), pc.transform.position), 0.2f);
     }
 
-    // ---------------- K8 difficulty ----------------
+    // ---------------- carry ----------------
 
     [UnityTest]
-    public IEnumerator K8_Difficulty_SwapsGuardConfig_Gadgets_HeatCooldown()
+    public IEnumerator Carry_ShowsCharm_WhenARelicIsCollected()
     {
-        int saved = DifficultySelection.Index;
-        var normal = Track(ScriptableObject.CreateInstance<GuardConfig>());
-        var hard = Track(ScriptableObject.CreateInstance<GuardConfig>()); hard.chaseSpeed = 7.5f;
-        normal.occluderMask = hard.occluderMask = 1;
-
-        var heat = Track(new GameObject("Heat")).AddComponent<AlertDirector>();
-        var guardGo = Track(new GameObject("Guard"));
-        guardGo.SetActive(false);
-        guardGo.AddComponent<UnityEngine.AI.NavMeshAgent>();
-        var guard = guardGo.AddComponent<GuardBrain>();
-        guard.Configure(normal, new Transform[0], "TestGuard");
-        guardGo.SetActive(true);
+        var pc = SpawnPlayer(Vector3.zero);
+        var carry = pc.GetComponent<PlayerCarry>();
+        var relic = RelicVisual.Build(1, new Vector3(0, 1, 1));
         yield return null;
-        Assert.AreSame(normal, guard.Config);
-
-        var presets = new DifficultyPreset[3];
-        for (int i = 0; i < 3; i++) presets[i] = Track(ScriptableObject.CreateInstance<DifficultyPreset>());
-        presets[1].guardConfig = normal;
-        presets[2].displayName = "Hard"; presets[2].guardConfig = hard; presets[2].coins = 2; presets[2].emps = 1; presets[2].heatCooldownSeconds = 70f;
-        var applierGo = Track(new GameObject("Difficulty"));
-        applierGo.SetActive(false);
-        var applier = applierGo.AddComponent<DifficultyApplier>();
-        applier.SetPresets(presets);
-        applierGo.SetActive(true);
-
-        applier.Apply(2);
-        Assert.AreSame(hard, guard.Config, "GuardConfig swapped on the guard");
-        Assert.AreEqual(70f, AIBridge.GetHeatCooldown(heat), 1e-3f);
-        Assert.AreEqual(2, DifficultySelection.Index, "choice remembered");
-
-        // GameManager gives the player the preset's gadgets
-        var start = Track(new GameObject("Start")).transform;
-        var pc = SpawnPlayer(new Vector3(5, 0, 5));
-        var gmGo = Track(new GameObject("GM")); gmGo.SetActive(false);
-        var gm = gmGo.AddComponent<GameManager>();
-        gm.Setup(Track(ScriptableObject.CreateInstance<RunConfig>()), start, null, null, applier, false, false);
-        gmGo.SetActive(true);
+        relic.GetComponent<RelicVisual>().Collect();   // HeistGameManager collects relics this way
         yield return null;
-        Assert.AreEqual(2, pc.GetComponent<PlayerGadgets>().Coins);
-        Assert.AreEqual(1, pc.GetComponent<PlayerGadgets>().Emps);
-        Assert.AreEqual("Hard", gm.DifficultyName);
-        DifficultySelection.Index = saved;
+        Assert.AreEqual(1, carry.Carried.Count);
+        Assert.IsNotNull(pc.transform.Find("Carried_" + carry.Carried[0]), "charm on the player's back");
+    }
+
+    // ---------------- lockpick ----------------
+
+    LockpickTarget SpawnLock(Vector3 pos, int pins, int maxSlips, float jam, out GameObject glass)
+    {
+        var go = Track(new GameObject("Case"));
+        go.transform.position = pos;
+        glass = Track(GameObject.CreatePrimitive(PrimitiveType.Cube));
+        glass.transform.position = pos + Vector3.up;
+        var lp = go.AddComponent<LockpickTarget>();
+        lp.Setup("case", pins, 1.0f, 0.3f, maxSlips, jam, glass);
+        return lp;
+    }
+
+    static IEnumerator Press(PlayerController pc)
+    {
+        Bot(pc).interact = true; yield return null;
+        Bot(pc).interact = false; yield return null;
+    }
+
+    static IEnumerator WaitNeedle(LockpickTarget lp, bool inWindow)
+    {
+        for (float t = 0; t < 3f && lp.NeedleInWindow != inWindow; t += Time.deltaTime) yield return null;
+        Assert.AreEqual(inWindow, lp.NeedleInWindow, "needle never reached the wanted spot");
+    }
+
+    [UnityTest]
+    public IEnumerator Lockpick_SetEveryPin_OpensCase_Silently()
+    {
+        var pc = SpawnPlayer(Vector3.zero);
+        var lp = SpawnLock(new Vector3(0, 0, 1.2f), 3, 3, 1f, out var glass);
+        bool unlocked = false; lp.Unlocked += () => unlocked = true;
+        var ended = new List<bool>();
+        System.Action<LockpickTarget, bool> onEnd = (l, ok) => ended.Add(ok);
+        PlayerEvents.LockpickEnded += onEnd;
+        yield return new WaitForSeconds(0.2f);
+        _noises.Clear();
+
+        yield return Press(pc);
+        Assert.IsTrue(lp.IsPicking, "Interact starts the minigame");
+        Assert.IsFalse(pc.ControlsEnabled, "player holds still while picking");
+        Assert.AreEqual(0, lp.PinsSet, "the opening press is not a pin attempt");
+
+        for (int pin = 0; pin < 3 && !lp.IsOpen; pin++)
+        {
+            yield return WaitNeedle(lp, true);
+            yield return Press(pc);
+        }
+        PlayerEvents.LockpickEnded -= onEnd;
+        Assert.IsTrue(lp.IsOpen); Assert.IsTrue(unlocked);
+        Assert.AreEqual(0, lp.Slips);
+        Assert.IsFalse(glass.activeSelf, "the case's glass is gone");
+        Assert.IsFalse(lp.IsPicking); Assert.IsTrue(pc.ControlsEnabled);
+        Assert.IsFalse(lp.CanInteract(pc.gameObject), "an open lock cannot be picked again");
+        CollectionAssert.AreEqual(new[] { true }, ended);
+        Assert.IsEmpty(_noises.FindAll(n => n.Source == pc.gameObject), "clean picking is silent");
+    }
+
+    [UnityTest]
+    public IEnumerator Lockpick_Slips_Make3mNoise_ThenJam()
+    {
+        var pc = SpawnPlayer(Vector3.zero);
+        var lp = SpawnLock(new Vector3(0, 0, 1.2f), 3, 2, 1f, out var glass);
+        yield return new WaitForSeconds(0.2f);
+        _noises.Clear();
+        yield return Press(pc);
+        for (int i = 0; i < 2; i++)
+        {
+            yield return WaitNeedle(lp, false);
+            yield return Press(pc);
+        }
+        var slips = _noises.FindAll(n => n.Source == pc.gameObject);
+        Assert.AreEqual(2, slips.Count, "one noise per slip");
+        Assert.AreEqual(3f, slips[0].Radius);
+        Assert.IsTrue(lp.IsJammed); Assert.IsFalse(lp.IsPicking); Assert.IsFalse(lp.IsOpen);
+        Assert.IsTrue(glass.activeSelf);
+        Assert.IsTrue(pc.ControlsEnabled);
+        Assert.IsFalse(lp.CanInteract(pc.gameObject), "jammed");
+        yield return new WaitForSeconds(1.1f);
+        Assert.IsTrue(lp.CanInteract(pc.gameObject), "unjams after the jam time");
+    }
+
+    [UnityTest]
+    public IEnumerator Lockpick_MovingCancels()
+    {
+        var pc = SpawnPlayer(Vector3.zero);
+        var lp = SpawnLock(new Vector3(0, 0, 1.2f), 3, 3, 1f, out _);
+        yield return new WaitForSeconds(0.2f);
+        yield return Press(pc);
+        Assert.IsTrue(lp.IsPicking);
+        Bot(pc).move = Vector2.left;
+        yield return null; yield return null;
+        Bot(pc).move = Vector2.zero;
+        Assert.IsFalse(lp.IsPicking); Assert.IsFalse(lp.IsOpen); Assert.IsFalse(lp.IsJammed);
+        Assert.IsTrue(pc.ControlsEnabled);
+        Assert.IsTrue(lp.CanInteract(pc.gameObject), "can try again");
     }
 }
