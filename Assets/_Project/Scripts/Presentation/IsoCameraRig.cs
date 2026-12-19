@@ -42,6 +42,8 @@ namespace Vaultlight.Presentation
             if (target != null) _focus = _lastTargetPos = target.position;
         }
 
+        /// <summary>Temporary close-up (caught cam). Set back to the old value afterwards.</summary>
+        public float DistanceTarget { get => _distTarget; set => _distTarget = Mathf.Clamp(value, 6f, _zoomRange.y); }
         public void Shake(float amount) => _shake = Mathf.Max(_shake, amount);
 
         void LateUpdate()

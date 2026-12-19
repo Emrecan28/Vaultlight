@@ -57,6 +57,7 @@ namespace Vaultlight.AI.DebugTools
             _stealth = FindAnyObjectByType<StealthFeedback>();
             _toastTime = Time.time + 4f;
             ApplyNight(Vaultlight.UI.SceneFlow.Night);
+            if (GetComponent<HeistCinematics>() == null) gameObject.AddComponent<HeistCinematics>();
         }
 
         /// <summary>Campaign scaling: each night is faster, sharper-eyed, shorter and needs more relics.</summary>

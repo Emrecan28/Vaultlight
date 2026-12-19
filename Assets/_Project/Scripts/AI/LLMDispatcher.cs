@@ -167,9 +167,17 @@ namespace Vaultlight.AI
 
         // ------------------------------------------------------------------ model call (A5: async)
 
-        IEnumerator Call(string prompt, Action<string, float, int, int> done)
+        /// <summary>Free-text request for other features (e.g. the morning paper). Null on no key / failure; logged to the A7 CSV.</summary>
+        public void RequestText(string prompt, int maxTokens, Action<string> done)
         {
-            string body = "{\"model\":\"" + _model + "\",\"max_tokens\":120,\"messages\":[{\"role\":\"user\",\"content\":\"" + Escape(prompt) + "\"}]}";
+            if (!HasKey || _m.requests >= _maxCallsPerRun) { done(null); return; }
+            _m.requests++;
+            StartCoroutine(Call(prompt, (t, ms, i, o) => { Log(ms, i, o, t != null ? "text_ok" : "text_fail"); done(t); }, maxTokens));
+        }
+
+        IEnumerator Call(string prompt, Action<string, float, int, int> done, int maxTokens = 120)
+        {
+            string body = "{\"model\":\"" + _model + "\",\"max_tokens\":" + maxTokens + ",\"messages\":[{\"role\":\"user\",\"content\":\"" + Escape(prompt) + "\"}]}";
             var sw = Stopwatch.StartNew();
             using (var req = new UnityWebRequest(Endpoint, UnityWebRequest.kHttpVerbPOST))
             {
