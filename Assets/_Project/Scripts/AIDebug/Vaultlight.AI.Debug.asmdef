@@ -6,7 +6,8 @@
         "Unity.InputSystem",
         "Vaultlight.Presentation",
         "Vaultlight.UI",
-        "Vaultlight.Player"
+        "Vaultlight.Player",
+        "Unity.AI.Navigation"
     ],
     "autoReferenced": true
 }

@@ -48,6 +48,7 @@ namespace Vaultlight.AI.EditorTools
                 return systems.AddComponent<T>();
             }
 
+            Ensure<NavMeshBootstrap>("NavMeshBootstrap");
             Ensure<AlertDirector>("AlertDirector");
             Ensure<AdaptiveDifficulty>("AdaptiveDifficulty");
             Ensure<GuardDirector>("GuardDirector");
