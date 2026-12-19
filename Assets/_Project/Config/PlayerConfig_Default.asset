@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6d627395df554e5db3598abfafb38e4, type: 3}
+  m_Name: PlayerConfig_Default
+  m_EditorClassIdentifier: Vaultlight.Player::Vaultlight.Player.PlayerConfig
+  sneakSpeed: 1.8
+  walkSpeed: 3.5
+  runSpeed: 6
+  acceleration: 30
+  turnSharpness: 14
+  gravity: -20
+  crouchVisualScale: 0.72
+  sneakNoise: 0
+  walkNoise: 3
+  runNoise: 8
+  landingNoise: 6
+  landingMinSpeed: 4
+  sneakStride: 1
+  walkStride: 1.5
+  runStride: 2.1
+  ambient: 0.04
+  fullIntensity: 2.5
+  directionalWeight: 0.12
+  lightSmoothing: 12
+  lightRefreshInterval: 1
+  coins: 3
+  coinRange: 10
+  coinNoise: 7
+  coinArcHeight: 1.2
+  coinFlightTime: 0.6
+  emps: 2
+  empRadius: 6
+  empDuration: 12
+  interactRange: 1.7

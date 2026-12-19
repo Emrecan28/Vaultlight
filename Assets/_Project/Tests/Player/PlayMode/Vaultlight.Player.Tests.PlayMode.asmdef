@@ -1,0 +1,20 @@
+{
+    "name": "Vaultlight.Player.Tests.PlayMode",
+    "references": [
+        "Vaultlight.Player",
+        "Vaultlight.AI",
+        "Vaultlight.Presentation",
+        "Unity.AI.Navigation",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
