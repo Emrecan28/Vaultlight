@@ -60,6 +60,7 @@ namespace Vaultlight.AI.DebugTools
             if (GetComponent<HeistCinematics>() == null) gameObject.AddComponent<HeistCinematics>();
 #if UNITY_EDITOR
             if (GetComponent<TrailerCapture>() == null) gameObject.AddComponent<TrailerCapture>(); // F9: record trailer frames
+            if (GetComponent<TrailerDirector>() == null) gameObject.AddComponent<TrailerDirector>(); // F10: cinematic close-ups
 #endif
         }
 
