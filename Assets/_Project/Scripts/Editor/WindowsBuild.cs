@@ -39,10 +39,35 @@ namespace Vaultlight.AI.EditorTools
             string key = Path.Combine(OutDir, LLMDispatcher.KeyFileName);
             if (File.Exists(key)) File.Delete(key); // never ship a key by accident
             Debug.Log($"[Build] OK: {Path.GetFullPath(OutDir)} ({report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalTime.TotalSeconds:0}s)");
+            PackageZip();
             EditorUtility.RevealInFinder(Path.Combine(OutDir, "Vaultlight.exe"));
         }
 
         /// <summary>Museum.unity first and only; called on editor load too.</summary>
+        /// <summary>Uzem deliverable 1: PixelForge_Final_Build.zip next to the build folder, without the
+        /// Burst debug folder and without any API key file (the key goes only in the private upload).</summary>
+        [MenuItem("Vaultlight/Package Submission Zip", priority = 41)]
+        public static void PackageZip()
+        {
+            string src = Path.GetFullPath(OutDir);
+            if (!File.Exists(Path.Combine(src, "Vaultlight.exe"))) { Debug.LogError("[Zip] Build first: Vaultlight → Build Windows (Release)."); return; }
+            string zip = Path.GetFullPath("Builds/PixelForge_Final_Build.zip");
+            if (File.Exists(zip)) File.Delete(zip);
+            int n = 0;
+            using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+            foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
+            {
+                string rel = f.Substring(src.Length + 1).Replace('\\', '/');
+                if (rel.Contains("DoNotShip") || rel.EndsWith(LLMDispatcherKeyFile)) continue;
+                System.IO.Compression.ZipFileExtensions.CreateEntryFromFile(archive, f, "PixelForge_Vaultlight/" + rel);
+                n++;
+            }
+            Debug.Log($"[Zip] {zip} ({n} files, {new FileInfo(zip).Length / (1024 * 1024)} MB)");
+            EditorUtility.RevealInFinder(zip);
+        }
+
+        const string LLMDispatcherKeyFile = "vaultlight_api_key.txt";
+
         public static void EnsureBuildScenes()
         {
             var s = EditorBuildSettings.scenes;
