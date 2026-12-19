@@ -55,18 +55,28 @@ namespace Vaultlight.AI.DebugTools
             var thief = GuardTarget.Current != null ? GuardTarget.Current.transform : null;
             if (thief != null)
             {
-                Vector3 c = thief.position + Vector3.up * 1.0f;
-                yield return Shot(4f, t =>
+                // temporary key + rim light so the thief reads clearly in the dark start room
+                var key = new GameObject("TrailerKey").AddComponent<Light>();
+                key.type = LightType.Point; key.range = 6f; key.intensity = 6f; key.color = new Color(1f, 0.85f, 0.65f);
+                var rim = new GameObject("TrailerRim").AddComponent<Light>();
+                rim.type = LightType.Point; rim.range = 5f; rim.intensity = 5f; rim.color = new Color(0.45f, 0.65f, 1f);
+                Vector3 c = thief.position + Vector3.up * 0.9f;
+                yield return Shot(4.5f, t =>
                 {
-                    float a = (200f + 140f * t) * Mathf.Deg2Rad, d = Mathf.Lerp(3.2f, 2.0f, Ease(t));
-                    ct.position = c + new Vector3(Mathf.Cos(a) * d, Mathf.Lerp(1.4f, 0.6f, t), Mathf.Sin(a) * d);
+                    float a = (180f + 160f * t) * Mathf.Deg2Rad, d = Mathf.Lerp(3.4f, 2.4f, Ease(t));
+                    ct.position = c + new Vector3(Mathf.Cos(a) * d, Mathf.Lerp(2.6f, 1.6f, t), Mathf.Sin(a) * d);
                     ct.LookAt(c);
+                    key.transform.position = ct.position + Vector3.up * 0.8f + ct.right * 0.8f;
+                    rim.transform.position = c - (ct.position - c).normalized * 1.6f + Vector3.up * 1.2f;
                 });
                 yield return Shot(2.5f, t =>
                 {
-                    ct.position = thief.position + thief.forward * Mathf.Lerp(2.2f, 1.4f, t) + Vector3.up * 0.5f;
-                    ct.LookAt(thief.position + Vector3.up * 1.3f);
+                    ct.position = c + new Vector3(0f, Mathf.Lerp(4.5f, 2.2f, Ease(t)), -Mathf.Lerp(2.5f, 1.6f, t));
+                    ct.LookAt(c);
+                    key.transform.position = ct.position + Vector3.up * 0.5f;
+                    rim.transform.position = c + new Vector3(0f, 1.4f, 1.5f);
                 });
+                Destroy(key.gameObject); Destroy(rim.gameObject);
             }
             if (thiefOnly) { relics.Clear(); guards.Clear(); }
 
