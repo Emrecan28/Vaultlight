@@ -56,7 +56,7 @@ namespace Vaultlight.UI
 
         [SerializeField] float _toastSeconds = 3f;
 
-        readonly SubtitleQueue _queue = new SubtitleQueue(2, 4.5f) // playtest: radio lines read too fast at 3 s;
+        readonly SubtitleQueue _queue = new SubtitleQueue(2, 4.5f); // playtest: radio lines read too fast at 3 s
         readonly Queue<string> _pendingToasts = new Queue<string>();
         Text[] _lines;
         Image[] _lineBg;
