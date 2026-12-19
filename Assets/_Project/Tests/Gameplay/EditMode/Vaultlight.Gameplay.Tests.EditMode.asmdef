@@ -1,0 +1,21 @@
+{
+    "name": "Vaultlight.Gameplay.Tests.EditMode",
+    "references": [
+        "Vaultlight.Core",
+        "Vaultlight.Player",
+        "Vaultlight.AI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

@@ -1,0 +1,13 @@
+{
+    "name": "Vaultlight.Player.Editor",
+    "rootNamespace": "Vaultlight.Player.EditorTools",
+    "references": [
+        "Vaultlight.Player",
+        "Vaultlight.AI",
+        "Vaultlight.AI.Debug"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}
