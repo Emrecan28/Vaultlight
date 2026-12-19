@@ -19,7 +19,7 @@ namespace Vaultlight.UI
         RectTransform _root, _list;
         GameObject _overlay;
         Text _title, _subtitle, _rank, _total, _stats;
-        Button _retry;
+        Button _retry, _next;
         float _shownAt;
         int _lineCount;
 
@@ -60,8 +60,9 @@ namespace Vaultlight.UI
             h.childControlWidth = h.childControlHeight = true;
             h.childForceExpandWidth = h.childForceExpandHeight = false;
             UIKit.Size(buttons, 620f, 66f);
-            _retry = UIKit.MakeButton(buttons, "Retry", () => SceneFlow.Restart(false), 250f);
-            UIKit.MakeButton(buttons, "Main Menu", () => SceneFlow.Restart(true), 250f);
+            _next = UIKit.MakeButton(buttons, "Next Night", SceneFlow.NextNight, 200f);
+            _retry = UIKit.MakeButton(buttons, "Retry", () => SceneFlow.Restart(false), 200f);
+            UIKit.MakeButton(buttons, "Main Menu", () => SceneFlow.Restart(true), 200f);
 
             _root.gameObject.SetActive(false);
         }
@@ -89,7 +90,10 @@ namespace Vaultlight.UI
             if (HUDController.Instance != null) HUDController.Instance.Visible = false;
 
             bool escaped = info.Phase == RunPhase.Escaped;
-            _title.text = escaped ? "ESCAPED" : "THE NIGHT IS OVER";
+            int night = SceneFlow.Night;
+            bool more = escaped && night < SceneFlow.MaxNights;
+            _next.gameObject.SetActive(more);
+            _title.text = !escaped ? "THE NIGHT IS OVER" : more ? $"NIGHT {night} CLEARED" : "THE HEIST IS COMPLETE";
             _title.color = escaped ? UIKit.Amber : UIKit.Danger;
             _subtitle.text = escaped
                 ? $"{info.RelicsCollected} of {info.RelicsTotal} relics reached the press before dawn."
@@ -108,7 +112,7 @@ namespace Vaultlight.UI
             string seed = info.Seed != 0 ? $"   ·   Seed {info.Seed}" : "";
             _stats.text = $"Time {ScoreRules.Clock(info.Elapsed)}   ·   Relics {info.RelicsCollected}/{info.RelicsTotal}   ·   Alerts {info.Alerts}   ·   Caught {info.Catches}{seed}";
 
-            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(_retry.gameObject);
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject((more ? _next : _retry).gameObject);
         }
 
         void AddLine(ScoreLine l)

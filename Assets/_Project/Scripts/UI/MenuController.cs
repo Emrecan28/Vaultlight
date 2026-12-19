@@ -78,18 +78,17 @@ namespace Vaultlight.UI
 
         void BuildMain()
         {
-            var col = Overlay("MainMenu", 0.72f, out _main);
-            var title = Title(col, "VAULTLIGHT", 76, UIKit.Amber);
-            title.GetComponent<LayoutElement>().preferredHeight = 96f;
-            Body(col, "One night. Three relics. Stay out of the light.", 20, UIKit.Ink);
-            Gap(col, 14f);
-            _mainFirst = UIKit.MakeButton(col, "Play", Play);
-            _difficultyButton = UIKit.MakeButton(col, "", CycleDifficulty);
-            _difficultyInfo = Body(col, "", 16, UIKit.InkFaint);
-            UIKit.MakeButton(col, "Options", () => OpenSub(Page.Options));
-            UIKit.MakeButton(col, "Controls", () => OpenSub(Page.Controls));
-            UIKit.MakeButton(col, "Credits", () => OpenSub(Page.Credits));
-            UIKit.MakeButton(col, "Quit", SceneFlow.Quit);
+            Overlay("MainMenu", 0.35f, out _main);
+            var overlay = (RectTransform)_main.transform;
+            var oldPanel = overlay.Find("Panel").gameObject; oldPanel.SetActive(false); Destroy(oldPanel); // replaced by the cinematic layout
+            var amb = MenuAmbience.Build(overlay);
+            _mainFirst = amb.AddItem(SceneFlow.Night > 1 ? $"Continue  ·  Night {SceneFlow.Night}" : "Begin the Heist", Play);
+            _difficultyButton = amb.AddItem("", CycleDifficulty);
+            _difficultyInfo = amb.AddCaption();
+            amb.AddItem("Options", () => OpenSub(Page.Options));
+            amb.AddItem("Controls", () => OpenSub(Page.Controls));
+            amb.AddItem("Credits", () => OpenSub(Page.Credits));
+            amb.AddItem("Quit", SceneFlow.Quit);
             RefreshDifficulty();
         }
 

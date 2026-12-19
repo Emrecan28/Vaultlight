@@ -11,8 +11,15 @@ namespace Vaultlight.UI
         /// <summary>Set before a reload: true = start the new run straight away (Retry / Restart).</summary>
         public static bool SkipMainMenuOnce { get; set; }
 
+        /// <summary>Campaign night (1..MaxNights). Back to the main menu starts again at night 1.</summary>
+        public static int Night { get; set; } = 1;
+        public const int MaxNights = 3;
+
+        public static void NextNight() { Night = Mathf.Min(MaxNights, Night + 1); Restart(false); }
+
         public static void Restart(bool toMainMenu)
         {
+            if (toMainMenu) Night = 1;
             SkipMainMenuOnce = !toMainMenu;
             Time.timeScale = 1f;
             var scene = SceneManager.GetActiveScene();

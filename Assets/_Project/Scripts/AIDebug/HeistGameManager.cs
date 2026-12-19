@@ -54,6 +54,33 @@ namespace Vaultlight.AI.DebugTools
             }
             _stealth = FindAnyObjectByType<StealthFeedback>();
             _toastTime = Time.time + 4f;
+            ApplyNight(Vaultlight.UI.SceneFlow.Night);
+        }
+
+        /// <summary>Campaign scaling: each night is faster, sharper-eyed, shorter and needs more relics.</summary>
+        int _night = 1;
+        public int Night => _night;
+        public int RelicsRequired => Mathf.Clamp(_night, 1, Mathf.Max(1, _total));
+
+        void ApplyNight(int night)
+        {
+            _night = Mathf.Max(1, night);
+            float k = _night - 1;
+            dawnSeconds = Mathf.Max(300f, dawnSeconds - 60f * k);
+            maxCatches = Mathf.Max(1, maxCatches - (int)k);
+            foreach (var g in FindObjectsByType<GuardBrain>(FindObjectsSortMode.None))
+            {
+                if (g.Config == null) continue;
+                var c = Instantiate(g.Config);
+                c.patrolSpeed *= 1f + 0.12f * k;
+                c.investigateSpeed *= 1f + 0.12f * k;
+                c.chaseSpeed *= 1f + 0.08f * k;
+                c.viewDistance *= 1f + 0.10f * k;
+                g.OverrideConfig(c);
+            }
+            Toast(_night == 1 ? "NIGHT 1 — Steal a relic and reach the loading dock"
+                              : $"NIGHT {_night} — Guards are sharper. Take {RelicsRequired} relics.");
+            _toastTime = Time.time + 5f;
         }
 
         void OnEnable()
@@ -115,7 +142,7 @@ namespace Vaultlight.AI.DebugTools
                 r.Collect();
             }
 
-            if (exitZone != null && _relics > 0)
+            if (exitZone != null && _relics >= RelicsRequired)
             {
                 Vector3 local = exitZone.InverseTransformPoint(_player.Position);
                 if (Mathf.Abs(local.x) < exitSize.x * 0.5f && Mathf.Abs(local.z) < exitSize.z * 0.5f) Finish();
@@ -198,7 +225,7 @@ namespace Vaultlight.AI.DebugTools
 
             // Objective + stats (top-left)
             GUILayout.BeginArea(new Rect(16, 16, 330, 96), _box);
-            GUILayout.Label(_relics == 0 ? "OBJECTIVE  Steal a relic" : "OBJECTIVE  Escape via the loading dock", _h2);
+            GUILayout.Label(_relics < RelicsRequired ? $"NIGHT {_night}  ·  Steal relics ({_relics}/{RelicsRequired})" : $"NIGHT {_night}  ·  Escape via the loading dock", _h2);
             int m = (int)_time / 60, s = (int)_time % 60;
             string coins = _mover != null ? $"   Coins {_mover.Coins}   EMP {_mover.Emps}" : "";
             GUILayout.Label($"<b>Relics {_relics}/{_total}</b>   {m:00}:{s:00}{coins}", _body);

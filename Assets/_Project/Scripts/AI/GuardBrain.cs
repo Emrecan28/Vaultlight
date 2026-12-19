@@ -52,6 +52,8 @@ namespace Vaultlight.AI
         int _stuckTries;
 
         public GuardConfig Config => _config;
+        /// <summary>Swap in a runtime copy (night difficulty). Never pass the shared asset you plan to edit.</summary>
+        public void OverrideConfig(GuardConfig config) { if (config != null) _config = config; }
         public string GuardName => _guardName;
         public NavMeshAgent Agent { get; private set; }
         public GuardPerception Perception { get; private set; }
