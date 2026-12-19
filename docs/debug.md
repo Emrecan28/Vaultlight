@@ -57,3 +57,31 @@ Real bugs found while building K1–K8, with what fixed them.
 | **Did it work?** | Yes: the landing test checks both "teleport = no noise" and "real 3 m fall = 6 m noise". |
 
 **Gotcha:** teleports (checkpoints, restarts) should snap to the ground, never drop the player.
+
+## 5. Leaving a locker, or being caught while hidden, made a 6 m noise
+
+| | |
+|---|---|
+| **When I** | moved my player onto the latest main (19.12) and wrote a test that copies how `HeistGameManager` sends the player back after a catch |
+| **I expected** | leaving a hiding spot and being sent back to the staff room to be silent, and the player to be out of the locker |
+| **But** | `HidingSpot` put the player 1 m above the floor in front of the locker, so every exit was a 1 m fall: a 6 m landing noise right next to the locker. `HeistGameManager` sets the transform directly (also 1 m up), which skipped my `TeleportTo`: the player fell again, and a hidden player stayed "inside" the locker while standing in the staff room |
+| **Output Log** | new assertions `stepping out of the locker is silent` and `a catch teleport takes the player out of the locker` (written before the fix) |
+| **My prompt** | "Make the player safe for the way HeistGameManager moves it, without touching HeistGameManager." |
+| **The fix** | `ExitHiding` snaps to the floor and settles the controller (no drop). `PlayerController` remembers its last position; a jump of more than 3 m in one frame is treated as a teleport: it leaves the hiding spot, keeps the new position, settles on the floor, no landing event. |
+| **Did it work?** | Yes: both assertions pass (PlayMode 35 / 35 on the latest main). |
+
+**Gotcha:** other scripts will move the player by its transform. Detect big jumps instead of trusting that everyone calls `TeleportTo`.
+
+## 6. Three player tests failed only when run after the museum tests
+
+| | |
+|---|---|
+| **When I** | ran the whole PlayMode suite on the latest main (19.12) |
+| **I expected** | the same results as on 16.12 |
+| **But** | run speed 5.08 instead of 6, the dark corner 0.25 instead of ≈ 0.1, and the squeaky tile test silent. All three passed on their own |
+| **Output Log** | `mode 2 Expected: 6.0d +/- 0.25d But was: 5.08`, `dark ~0.1 ... But was: 0.2538`; fixture order in the results: `GuardFsmTests → MuseumSceneTests → PlayerSystemsTests` |
+| **My prompt** | "Which fixture runs before mine, and does it unload its scene?" |
+| **The fix** | `MuseumSceneTests` (Karahan) loads `Museum.unity` with `LoadSceneMode.Single` and never unloads it, so the museum's lamps, moon and floor were still there during my tests. Same kind of bug as #1. I did not change Karahan's test; my fixture now creates a fresh empty scene in every SetUp and unloads every other scene first. |
+| **Did it work?** | Yes: PlayMode 35 / 35 (1 skipped by design) on the latest main. |
+
+**Gotcha:** PlayMode tests share one process: a test that loads a scene must unload it, and a test that needs an empty world should make one itself.

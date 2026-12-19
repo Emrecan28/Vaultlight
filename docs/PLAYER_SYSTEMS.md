@@ -1,32 +1,51 @@
-# Vaultlight: Player & Game Systems (Kartal)
+# Vaultlight: Player Systems (Kartal)
 
 | | |
 |---|---|
 | **Owner** | Kartal Yavuz (Gameplay Programmer) |
-| **Tasks** | K1 to K8 in [TEAM_TASKS.md](TEAM_TASKS.md) |
-| **Folders** | `Scripts/Player` (`Vaultlight.Player`), `Scripts/Core` (`Vaultlight.Core`), `Scripts/Core/Editor` (`Vaultlight.Core.Editor`), `Tests/Gameplay` |
-| **Test scene** | `Assets/_Project/Scenes/Test_Kartal.unity`, built by **Vaultlight → Build Kartal Test Scene (real player + GameManager)** |
-| **Config assets** | `Config/PlayerConfig_Default`, `Config/RunConfig_Default`, `Config/Difficulty_Easy/Normal/Hard`, `Config/GuardConfig_Easy/Hard` |
+| **Tasks** | K1–K6 in [TEAM_TASKS.md](TEAM_TASKS.md) and Issue #4 (sneak, hiding locker, lockpicking) |
+| **Folders** | `Scripts/Player` (`Vaultlight.Player`), `Scripts/Player/Editor` (`Vaultlight.Player.Editor`), `Tests/Player` |
+| **Config asset** | `Config/PlayerConfig_Default` (every player number) |
+| **Scene** | none: `Museum.unity` is not touched. Integration is done by Emrecan (see §2) |
 
 ---
 
-## 1. How it plugs into the AI
+## 1. How it plugs into the game
 
-Guards and the player never talk to each other directly (Technical Plan, midterm package). Everything goes through the hooks Emrecan exposed:
+Guards and the player never talk to each other directly. Everything goes through the hooks Emrecan exposed, and the player assembly references only `Vaultlight.AI`, `Vaultlight.Presentation` and the Input System:
 
-| Player / run system | AI hook used |
+| Player system | Hook used |
 |---|---|
 | `PlayerVisibility` | writes `GuardTarget.LightValue` every frame |
 | `HidingSpot` | sets `GuardTarget.IsHidden`, implements `IGuardSearchable`, registers in `HidingSpotRegistry` |
-| `PlayerNoise`, `SqueakyTile`, `CoinThrower`, `RelicPickup`, `FuseBoxInteractable` | `NoiseSystem.Emit(position, radius, type, source)` |
+| `PlayerNoise`, `SqueakyTile`, `CoinThrower`, `FuseBoxInteractable`, `LockpickTarget` | `NoiseSystem.Emit(position, radius, type, source)` |
 | `EmpGadget` | `SecurityCamera.Disable(12)` |
-| `RelicPickup` | `GuardDirector.Instance.ReportRelicTaken(pedestal)` |
-| `GameManager` | listens to `GuardEvents.PlayerCaught`, `GuardEvents.AlertRaised`, `AlertDirector.LevelChanged`, `GuardDirector.NightEvent`; calls `GuardBrain.ResetToStart()`, `AlertDirector.ResetForNewRun()`, `AdaptiveDifficulty.ResetForNewRun()`, `RadioChatter.ResetForNewRun()`, `RelicSpawner.Spawn()` |
-| `DifficultyApplier` | swaps the `GuardConfig` on every guard, sets the heat cooldown (see §9) |
+| `FuseBoxInteractable` | `GuardDirector.TriggerPowerOutage` |
+| `PlayerCarry` | `RelicVisual.Collected` (fires when `HeistGameManager` collects a relic) |
+| `LockpickTarget` | `GuardEvents.PlayerCaught` (a catch cancels picking) |
 
-Core never references the Player assembly: the GameManager talks to the player through the `IRunPlayer` interface (`RunPlayer.Current`). The dependency direction is `Player → Core → AI / Presentation`.
+What the player tells the rest of the game goes out through `PlayerEvents` (static C# events), so the UI and the run manager subscribe without the player knowing them:
 
-## 2. K1 PlayerController
+| `PlayerEvents` | Use |
+|---|---|
+| `Toast(message)` | short HUD messages ("No coins left.", "Pin 2/3 set.") |
+| `InteractPrompt(text, progress)` | interaction prompt with hold progress (null = hide) |
+| `GadgetsChanged(coins, emps)`, `GadgetUsed(name)` | gadget counters, SFX |
+| `LockpickStarted(lock)`, `LockpickEnded(lock, success)` | lockpick UI, SFX |
+
+`PlayerController.Current` is the active player. `PlayerController.GameRunning` is false while `Time.timeScale` is 0 (pause menu, results screen), and the gadgets and interactions wait.
+
+## 2. Integration (for Emrecan)
+
+The K7 run loop and the K8 difficulty are already in main (`HeistGameManager`, 3-night campaign, Nebil's UI), so this branch ships the player only. The earlier `GameManager` / dawn timer / exits / difficulty work is kept on the branch `kartal/k7-core-archive` in case any part of it is wanted.
+
+1. Open `Museum.unity`, menu **Vaultlight → Player → Use Real Player In Open Scene (not saved)**. It finds the `GuardTarget` object, removes `DebugPlayerMover` and `SimpleLightSampler`, adds the player components with `PlayerConfig_Default` and the Occluders mask, and makes Karahan's `FuseBox` usable. Nothing is saved; Cmd/Ctrl+Z undoes it.
+2. Hiding: add `HidingSpot` to the lockers / crates. Lockpicking: add `LockpickTarget` to a display case or door and drag its glass / door collider into **Blockers**.
+3. `HeistGameManager` still reads coins and EMPs from `DebugPlayerMover`; with the real player it can read `PlayerGadgets.Coins` / `Emps` instead (and set them with `SetCounts`).
+4. `HeistGameManager` moves the player back to the staff room by setting the transform 1 m above the floor. The player detects such a jump, leaves any hiding spot and settles on the floor without a landing noise, so no change is needed there.
+5. Nebil's HUD can subscribe to `PlayerEvents` (prompt, toasts, gadgets, lockpick). Until then `LockpickTarget` draws a small built-in bar (turn off **Draw Fallback UI** later).
+
+## 3. K1 PlayerController
 
 | Item | Value (PlayerConfig) |
 |---|---|
@@ -49,13 +68,12 @@ Core never references the Player assembly: the GameManager talks to the player t
 | Move | WASD / arrows | Left stick |
 | Sneak (silent, crouched) | Hold Left Ctrl, or C to toggle | Hold B, or L3 to toggle |
 | Run (loud) | Hold Left Shift | Hold LT |
-| Interact (steal, hide, fuse box) | Hold E | Hold A |
+| Interact (hide, fuse box, start lockpick / set a pin) | Hold E | Hold A |
 | Throw coin | Hold LMB to aim (arc preview), release to throw | Right stick to aim, RT to throw |
 | EMP | G | Y |
-| Pause | Esc | Start |
 | Rotate / zoom camera | Q / Tab, mouse wheel | (camera rig) |
 
-## 3. K2 PlayerVisibility
+## 4. K2 PlayerVisibility
 
 Real light sampling, no light probes needed:
 
@@ -64,7 +82,7 @@ Real light sampling, no light probes needed:
 - A raycast on the **Occluders** layer from every light to the sample point: walls cast shadow.
 - Directional light (moon) counts only where the sky is not blocked.
 - Disabled lights (light switches, power outage) and guard flashlights work automatically. The light list refreshes every second.
-- The value is smoothed (12/s) and written to `GuardTarget.LightValue`. At dawn `DawnTimer.PlayerLightBonus` is added (shadows shrink).
+- The value is smoothed (12/s) and written to `GuardTarget.LightValue`. `PlayerVisibility.ExtraLight` is added on top (0 by default; a dawn phase can raise it so shadows shrink).
 
 | Spot | Value |
 |---|---|
@@ -72,7 +90,7 @@ Real light sampling, no light probes needed:
 | Under a museum lamp (2.8 intensity, 7.5 m range) | ≈ 0.9 |
 | Lamp behind a wall | ≈ 0.1 |
 
-## 4. K3 Noise
+## 5. K3 Noise
 
 | Source | Radius | NoiseType |
 |---|---|---|
@@ -84,94 +102,55 @@ Real light sampling, no light probes needed:
 
 Steps are counted by distance covered (stride 1.0 / 1.5 / 2.1 m), not by a timer, so a player stuck against a wall makes no footsteps. `PlayerNoise.Step(gait, position, radius)` fires on every step (also silent ones) for Nebil's surface footstep SFX. The noise rings (`NoiseRingFX`) show the true radius, which is how the "debug circles match radii" check is done.
 
-Squeaky tiles in the test scene: the west, east, storage and dock doorways.
+`SqueakyTile` goes on any floor tile with a trigger-sized footprint; it reacts to the player standing on it (edge-triggered, 0.8 s cooldown).
 
-## 5. K4 Gadgets
+## 6. K4 Gadgets
 
 | Gadget | Count (Normal) | Effect |
 |---|---|---|
-| Coin | 3, +1 per stolen relic | Arc + landing ring + 7 m noise ring preview; 10 m range; stops at walls and drops; 7 m noise where it lands |
-| EMP | 2 | Nearest security camera within 6 m disabled for 12 s; no camera in range = no charge used |
+| Coin | set by the run manager (`PlayerGadgets.SetCounts`, `AddCoins`) | Arc + landing ring + 7 m noise ring preview; 10 m range; stops at walls and drops; 7 m noise where it lands |
+| EMP | set by the run manager | Nearest security camera within 6 m disabled for 12 s; no camera in range = no charge used |
 
-Counts go to the HUD through `GameEvents.GadgetsChanged(coins, emps)`. `GameEvents.GadgetUsed`, `CoinThrower.CoinLanded` and `EmpGadget.Fired` are there for SFX.
+Counts go to the HUD through `PlayerEvents.GadgetsChanged(coins, emps)`. `PlayerEvents.GadgetUsed`, `CoinThrower.CoinLanded` and `EmpGadget.Fired` are there for SFX.
 
-## 6. K5 HidingSpot
+## 7. K5 HidingSpot
 
 - Hold Interact 0.6 s to get in (GDD §4), 0.2 s to get out.
 - While inside: `GuardTarget.IsHidden = true`, the body is hidden, movement is off.
 - "Invisible unless a guard saw them enter" is enforced by `GuardPerception` (it remembers a player who was visible when they hid).
 - `OpenBy(guard)`: a guard in Search opens the nearest spot; if the player is inside they are pulled out in front of the guard ("Got you!").
-- Test scene: 6 spots (GDD max 6): staff lockers, west display case, east display case, south display case, storage crates, dock crate.
+- Leaving puts the player on the floor in front of the spot without a drop (no landing noise, debug.md #5).
+- Setup: add `HidingSpot` to a locker / crate, set the front offset (where the player stands) and optionally the door transform. GDD: at most 6 in the museum.
 
-## 7. K6 RelicPickup and carry
+## 8. Lockpicking (Issue #4)
 
-- Every relic the `RelicSpawner` creates gets a `RelicPickup` (the GameManager installs it in the spawner's factory, and tags prefab relics too when Karahan's models are assigned).
-- Hold Interact 1.0 s. On pick-up: 2 m noise, `GuardDirector.ReportRelicTaken(pedestal)` (a guard checks the empty pedestal 30 s later), `GameEvents.RelicCollected`.
-- The GameManager counts it, moves the checkpoint to the pick-up position and gives +1 coin.
-- `PlayerCarry` shows each carried relic as a small glowing charm circling the player.
+`LockpickTarget` on a display case or a door.
 
-## 8. K7 GameManager
-
-| Rule | Value (RunConfig) |
+| Step | What happens |
 |---|---|
-| Dawn timer | 8:00; dawn phase in the last 2:00 (ambient ×2.2, lamps ×1.3, +0.25 light on the player) |
-| Catches | 3rd catch ends the run; before that the player returns to the last relic pick-up (checkpoint) with the relic, frozen 1 s |
-| Exit | Loading dock opens with at least 1 relic (FINAL_DESIGN §4) |
-| Lockdown | Main exit sealed 20 s, loading dock stays open |
-| Score | Relic +1000, ghost +1500, +5/s under 10 min, unused gadget +100, alert −200, caught −500 |
-| Rank | S ≥ 4500, A ≥ 3500, B ≥ 2500, C |
+| Interact | the minigame opens, the player stands still |
+| A pick sweeps left and right over a bar | 1.2 sweeps/s |
+| Press Interact while the pick is in the gold window | the pin is set; the window moves and shrinks to 85 % |
+| Press outside the window | a slip: 3 m noise at the lock (guards can hear it) |
+| 3 slips | the lock jams for 5 s, the minigame closes |
+| All pins set (3 by default) | the lock opens: **Blockers** are switched off, `Unlocked` and **On Unlocked** fire |
+| Move, get caught, or get teleported away | the minigame is cancelled, no penalty |
 
-- States: `None → Playing ⇄ Paused → Won / Lost` (`GameEvents.StateChanged`).
-- `StartRun()` / `RestartRun()` resets in place: guards `ResetToStart()`, heat, adaptive difficulty, radio budget, new relic seed, timer, exits, player gadgets and carry. No scene reload.
-- `RunResult` holds everything the rank screen needs, including a line-by-line breakdown and the seed.
-- **Fallback UI**: until Nebil's HUD and menus land, the GameManager draws a simple IMGUI HUD (relics, coins/EMP, chances, alerts, dawn timer, heat bar, toasts, interaction prompt with hold progress), the pause menu, the difficulty picker and the rank screen. Turn off **Fallback UI** on the GameManager when the real UI is in. Everything the fallback shows comes from public properties and `GameEvents`, so the real UI can read the same data.
+Every number is on the component (pins 1–6, sweep speed, window width, shrink, slips, noise, jam time), so each lock can be tuned (an easy staff door, a hard vault case). The state (`Needle`, `WindowCenter`, `WindowWidth`, `PinsSet`, `Slips`) is public for the final UI. Clean picking makes no noise at all.
 
-### Events for UI and audio (`Vaultlight.Core.GameEvents`)
+## 9. Carry and fuse box
 
-| Event | Use |
-|---|---|
-| `StateChanged(old, new)` | pause menu, rank screen |
-| `RunStarted`, `RunEnded(RunResult)` | reset HUD, rank screen |
-| `RelicCollected(RelicInfo)` | relic counter, toast |
-| `GadgetsChanged(coins, emps)` | gadget counters |
-| `CatchesChanged(catches, max)` | catch icons |
-| `InteractPrompt(text, progress)` | interaction prompt |
-| `Toast(message)` | subtitles / toasts (also forwards `GuardDirector.NightEvent`) |
-| `DawnStarted`, `MainExitLocked(bool)` | music, warnings |
-
-## 9. K8 Difficulty
-
-| | Easy | Normal | Hard |
-|---|---|---|---|
-| GuardConfig | `GuardConfig_Easy` (speeds ×0.85) | `GuardConfig_Default` | `GuardConfig_Hard` (speeds ×1.15) |
-| Coins / EMPs | 5 / 3 | 3 / 2 | 2 / 1 |
-| Heat cooldown | 30 s | 45 s | 70 s |
-
-- `DifficultyApplier` runs before the guards' `Awake` (execution order −1000) and on every change; the choice is saved in `PlayerPrefs` (`DifficultySelection`).
-- The picker is shown before the first run and on the pause and rank screens.
-- **Request for Emrecan (E1)**: `GuardBrain._config` and `AlertDirector._cooldown` are private, so `AIBridge` sets them by reflection in one small file. Two public setters (`GuardBrain.SetConfig`, `AlertDirector.Cooldown`) would let us delete that file.
+- `PlayerCarry` shows each collected relic as a small glowing charm circling the player's back, so the player (and the video) can see what is being carried. It listens to `RelicVisual.Collected`, so it works with `HeistGameManager`'s pick-up as it is.
+- `FuseBoxInteractable` makes Karahan's `FuseBox` prop usable with the real player: hold E 0.8 s → 4 m noise, power outage, the nearest guard goes to repair it (same as the debug player's F key).
 
 ## 10. Tests
 
 | Suite | Tests |
 |---|---|
-| `Tests/Gameplay/EditMode/GameplayRulesTests` | score table, rank thresholds, failed run has no rank, light falloff and spot cone, dark ≈ 0.1, coin arc, PlayerConfig and RunConfig defaults match the GDD, difficulty assets ordered Easy < Normal < Hard |
-| `Tests/Gameplay/PlayMode/PlayerAndRunTests` | speeds 1.8 / 3.5 / 6; crouch toggle lowers the body without popping; light under a lamp / in the dark / behind a wall; footstep radii 0 / 3 / 8; landing 6 m; squeaky tile 6 m; coin lands on target with 7 m noise, range clamp 10 m; EMP only in range; hide / leave / guard search pulls out; steal relic → escape → rank; exit closed without a relic; checkpoint and third catch; Lockdown seals main exit only; pause and restart; dawn phase then loss; difficulty swaps GuardConfig, gadgets and heat cooldown |
-| `Tests/Gameplay/PlayMode/MuseumRunBotTest` | loads `Test_Kartal.unity`, picks Normal, checks the start corner is dark, steals all 3 relics, escapes, checks rank and seed, restarts; prints `#BOT PASS` lines and saves two screenshots to `Logs/BotShots/` when a GPU is present |
+| `Tests/Player/EditMode/PlayerRulesTests` (6) | light falloff and spot cone, dark corner ≈ 0.1, coin arc, PlayerConfig defaults match the GDD |
+| `Tests/Player/PlayMode/PlayerSystemsTests` (15) | speeds 1.8 / 3.5 / 6; crouch lowers the body without popping; light under a lamp / in the dark / behind a wall; footstep radii 0 / 3 / 8; landing 6 m; squeaky tile 6 m; coin lands on target with 7 m noise, range clamp 10 m; EMP only in range; hide / leave silently / guard search pulls out; HeistGameManager-style teleport leaves the locker with no landing noise; carry charm on `RelicVisual.Collect`; lockpick: all pins open the case silently, slips make 3 m noise then jam, moving cancels |
 
-Last run (16.12.2026, Unity batch mode): EditMode **233 / 233**, PlayMode **26 / 26** (8 of them Emrecan's guard tests). Bot output:
-
-```
-#BOT PASS start (Normal)
-#BOT light at start 0.10 (dark staff-room corner)
-#BOT PASS relics 3/3, catches 0, alerts 0
-#BOT PASS rank S score 8275 seed 1058539957 time 5.0s
-#BOT PASS restart
-```
-
-| Start corner (light 0.10) | Relic stolen, carried charm, 2 m pickup noise ring |
-|---|---|
-| ![start](img/kartal_start_dark_corner.png) | ![carry](img/kartal_relic_carry.png) |
+Last run (19.12.2026, Unity batch mode, on the latest main `22608a1` + this branch): compile with zero errors, EditMode **263 / 263**, PlayMode **35 / 35** passing (1 skipped by design: Karahan's screenshot capture). The player tests are 6 EditMode and 15 PlayMode; the rest are Emrecan's, Nebil's and Karahan's, and they still pass with the player in the project.
 
 Run them from **Window → General → Test Runner**, or from a terminal:
 
@@ -179,12 +158,17 @@ Run them from **Window → General → Test Runner**, or from a terminal:
 Unity -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults play.xml
 ```
 
+Screenshots from the 16.12 test scene (now on `kartal/k7-core-archive`):
+
+| Start corner (light 0.10) | Relic carried as a charm, 2 m pick-up noise ring |
+|---|---|
+| ![start](img/kartal_start_dark_corner.png) | ![carry](img/kartal_relic_carry.png) |
+
 ## 11. Open points
 
 | Item | Owner |
 |---|---|
-| Public setters instead of `AIBridge` reflection | Emrecan (E1) |
-| Final FuseBox prop replaces the temporary `FuseBoxInteractable` | Karahan (Y4) |
-| Final HUD / menus replace the fallback UI (turn off "Fallback UI") | Nebil (N1, N6) |
-| Main exit in the final museum: add an `ExitZone` with **Main Exit** on | Karahan (Y1) |
-| Surface footstep SFX on `PlayerNoise.Step` | Nebil (N5) |
+| Put the real player in `Museum.unity` (§2), read gadgets from `PlayerGadgets` | Emrecan |
+| Hiding spots on Karahan's lockers, `LockpickTarget` on chosen cases / doors | Emrecan / Karahan |
+| HUD for `PlayerEvents` (prompt, toasts, lockpick bar), then turn off the lockpick fallback bar | Nebil |
+| Surface footstep SFX on `PlayerNoise.Step`, lockpick SFX on `PlayerEvents.Lockpick*` | Nebil |
