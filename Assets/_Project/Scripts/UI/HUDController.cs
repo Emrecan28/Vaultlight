@@ -246,8 +246,8 @@ namespace Vaultlight.UI
             }
             if (hidden == _lastHidden && _eye.text.Length > 0) return;
             _lastHidden = hidden;
-            _eye.text = hidden ? "HIDDEN" : "VISIBLE";
-            _eye.color = hidden ? UIKit.Moon : UIKit.Amber;
+            _eye.text = hidden ? "◐  IN SHADOW" : "●  IN LIGHT"; // playtest: light vs dark was hard to read
+            _eye.color = hidden ? UIKit.Moon : UIKit.Danger;
         }
     }
 }

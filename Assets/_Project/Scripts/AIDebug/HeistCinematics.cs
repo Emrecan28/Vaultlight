@@ -77,10 +77,13 @@ namespace Vaultlight.AI.DebugTools
             var cam = IsoCameraRig.Instance;
             float oldDist = cam != null ? cam.DistanceTarget : 0f;
             if (cam != null) { cam.DistanceTarget = 9f; cam.Shake(0.6f); }
+            var pad = UnityEngine.InputSystem.Gamepad.current; // playtest: gamepad feedback on catch
+            if (pad != null) pad.SetMotorSpeeds(0.6f, 0.9f);
             if (Time.timeScale > 0f) Time.timeScale = 0.2f;
             yield return new WaitForSecondsRealtime(0.9f);
             if (Time.timeScale > 0f && Time.timeScale < 1f) Time.timeScale = 1f; // results/pause keep 0
             if (cam != null) cam.DistanceTarget = oldDist;
+            if (pad != null) pad.SetMotorSpeeds(0f, 0f);
         }
 
         // ---------------------------------------------------------------- morning paper

@@ -21,9 +21,9 @@ namespace Vaultlight.Player
         [Tooltip("Pins to set (more = harder)")]
         [SerializeField, Range(1, 6)] int _pins = 3;
         [Tooltip("Sweeps of the pick per second (left to right and back = 2)")]
-        [SerializeField] float _sweepsPerSecond = 1.2f;
+        [SerializeField] float _sweepsPerSecond = 1.05f;
         [Tooltip("Width of the gold window, 0..1 of the bar")]
-        [SerializeField, Range(0.05f, 0.5f)] float _windowWidth = 0.18f;
+        [SerializeField, Range(0.05f, 0.5f)] float _windowWidth = 0.22f; // playtest: first pick felt too strict at 0.18
         [Tooltip("Each set pin shrinks the window by this factor")]
         [SerializeField, Range(0.5f, 1f)] float _windowShrink = 0.85f;
 
