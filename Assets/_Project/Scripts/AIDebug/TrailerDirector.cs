@@ -25,10 +25,12 @@ namespace Vaultlight.AI.DebugTools
         void Update()
         {
             var kb = Keyboard.current;
-            if (!_busy && kb != null && kb.f10Key.wasPressedThisFrame) StartCoroutine(Run());
+            if (_busy || kb == null) return;
+            if (kb.f10Key.wasPressedThisFrame) StartCoroutine(Run(false));
+            else if (kb.f11Key.wasPressedThisFrame) StartCoroutine(Run(true)); // F11: thief close-ups only
         }
 
-        IEnumerator Run()
+        IEnumerator Run(bool thiefOnly)
         {
             var cam = Camera.main;
             if (cam == null) yield break;
@@ -50,11 +52,29 @@ namespace Vaultlight.AI.DebugTools
             var relics = new List<RelicVisual>(FindObjectsByType<RelicVisual>(FindObjectsSortMode.None));
             var guards = new List<GuardBrain>(FindObjectsByType<GuardBrain>(FindObjectsSortMode.None));
 
+            var thief = GuardTarget.Current != null ? GuardTarget.Current.transform : null;
+            if (thief != null)
+            {
+                Vector3 c = thief.position + Vector3.up * 1.0f;
+                yield return Shot(4f, t =>
+                {
+                    float a = (200f + 140f * t) * Mathf.Deg2Rad, d = Mathf.Lerp(3.2f, 2.0f, Ease(t));
+                    ct.position = c + new Vector3(Mathf.Cos(a) * d, Mathf.Lerp(1.4f, 0.6f, t), Mathf.Sin(a) * d);
+                    ct.LookAt(c);
+                });
+                yield return Shot(2.5f, t =>
+                {
+                    ct.position = thief.position + thief.forward * Mathf.Lerp(2.2f, 1.4f, t) + Vector3.up * 0.5f;
+                    ct.LookAt(thief.position + Vector3.up * 1.3f);
+                });
+            }
+            if (thiefOnly) { relics.Clear(); guards.Clear(); }
+
             // 1. crane down over the museum
             Bounds b = new Bounds(Vector3.zero, Vector3.one);
             foreach (var g in guards) b.Encapsulate(g.transform.position);
             foreach (var r in relics) b.Encapsulate(r.transform.position);
-            yield return Shot(5f, t =>
+            if (!thiefOnly) yield return Shot(5f, t =>
             {
                 float a = Mathf.Lerp(20f, 80f, t) * Mathf.Deg2Rad, h = Mathf.Lerp(30f, 14f, Ease(t)), d = Mathf.Lerp(26f, 18f, t);
                 ct.position = b.center + new Vector3(Mathf.Cos(a) * d, h, Mathf.Sin(a) * d);
