@@ -34,7 +34,14 @@ namespace Vaultlight.AI.DebugTools
                 if (NavMesh.SamplePosition(a.transform.position, out var hit, 3f, NavMesh.AllAreas)) a.Warp(hit.position);
                 n++;
             }
+            StartCoroutine(RestartPatrols());
             Debug.Log($"[NavMeshBootstrap] No baked NavMesh; built one at runtime, restarted {n} agents.");
+        }
+
+        System.Collections.IEnumerator RestartPatrols()
+        {
+            yield return null; // after every guard's Start
+            foreach (var g in FindObjectsByType<GuardBrain>(FindObjectsSortMode.None)) g.ResetToStart();
         }
 
         static void Ignore(GameObject go)

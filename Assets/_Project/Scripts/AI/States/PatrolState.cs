@@ -7,7 +7,7 @@ namespace Vaultlight.AI
     public class PatrolState : GuardState
     {
         bool _pausing;
-        float _pauseTimer;
+        float _pauseTimer, _retry;
         Quaternion _baseRot;
 
         public PatrolState(GuardBrain b) : base(b) { }
@@ -25,6 +25,11 @@ namespace Vaultlight.AI
 
             if (!_pausing)
             {
+                // Standing with no path (e.g. NavMesh was built after Enter): retry once a second.
+                _retry -= dt;
+                if (_retry <= 0f && Brain.Agent.isOnNavMesh && !Brain.Agent.hasPath && !Brain.Agent.pathPending
+                    && (Brain.transform.position - Brain.Waypoints[Brain.WaypointIndex]).sqrMagnitude > 1f)
+                { _retry = 1f; MoveToCurrent(); return; }
                 if (!Brain.HasArrived) return;
                 Brain.ClearStuckTries();
                 _pausing = true;
